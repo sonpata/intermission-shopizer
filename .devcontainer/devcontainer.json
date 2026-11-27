@@ -1,0 +1,43 @@
+{
+  "name": "Shopizer (Java 11)",
+  // Java 11 matches <java.version> in pom.xml, the CI image and sm-shop/Dockerfile.
+  // Maven itself is not installed on purpose: use the ./mvnw wrapper (Maven 3.5.2).
+  "image": "mcr.microsoft.com/devcontainers/java:1-11-bookworm",
+
+  "features": {
+    "ghcr.io/devcontainers/features/node:1": {},
+    "ghcr.io/anthropics/devcontainer-features/claude-code:1": {}
+  },
+
+  // Keep the local Maven repository (incl. the wrapper's Maven download) and the
+  // Claude Code login/settings across container rebuilds.
+  "mounts": [
+    "source=shopizer-m2,target=/home/vscode/.m2,type=volume",
+    "source=shopizer-claude,target=/home/vscode/.claude,type=volume"
+  ],
+
+  "containerEnv": {
+    // Store all Claude Code state (incl. .claude.json) in the persisted volume.
+    "CLAUDE_CONFIG_DIR": "/home/vscode/.claude"
+  },
+
+  "forwardPorts": [8080],
+  "portsAttributes": {
+    "8080": { "label": "Shopizer API", "onAutoForward": "notify" }
+  },
+
+  // The named volumes are created root-owned; hand them to the container user.
+  "postCreateCommand": "sudo chown -R vscode:vscode /home/vscode/.m2 /home/vscode/.claude",
+
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "vscjava.vscode-java-pack",
+        "vmware.vscode-boot-dev-pack",
+        "anthropic.claude-code"
+      ]
+    }
+  },
+
+  "remoteUser": "vscode"
+}
