@@ -1,0 +1,130 @@
+#!/usr/bin/env bash
+#
+# Control script for building and running Shopizer locally.
+# Usage: ./shopizer install | start | stop | restart | status | logs | help
+#
+set -euo pipefail
+
+ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+SHOP_DIR="$ROOT_DIR/sm-shop"
+RUN_DIR="$ROOT_DIR/.shopizer"
+PID_FILE="$RUN_DIR/shopizer.pid"
+LOG_FILE="$RUN_DIR/shopizer.log"
+DB_PROPS="$SHOP_DIR/src/main/resources/database.properties"
+DB_PROPS_TEMPLATE="$SHOP_DIR/src/main/resources/profiles/docker/database.properties"
+STOP_TIMEOUT=30
+
+usage() {
+  cat <<EOF
+Usage: ./shopizer <command> [maven args]
+
+Commands:
+  install   Build all modules (mvnw clean install). Extra args are passed
+            to Maven, e.g. ./shopizer install -DskipTests
+  start     Start the app in the background (mvnw spring-boot:run in sm-shop)
+  stop      Stop the running app
+  restart   Stop, then start the app
+  status    Show whether the app is running
+  logs      Follow the app log (Ctrl+C to exit)
+  help      Show this help
+
+The app listens on http://localhost:8080 (Swagger UI: /swagger-ui.html).
+Log file: .shopizer/shopizer.log
+EOF
+}
+
+is_running() {
+  [[ -f "$PID_FILE" ]] && kill -0 "$(cat "$PID_FILE")" 2>/dev/null
+}
+
+ensure_db_props() {
+  if [[ ! -f "$DB_PROPS" ]]; then
+    echo "No database.properties found, creating one with the bundled H2 database config."
+    cp "$DB_PROPS_TEMPLATE" "$DB_PROPS"
+  fi
+}
+
+cmd_install() {
+  cd "$ROOT_DIR"
+  ./mvnw clean install "$@"
+}
+
+cmd_start() {
+  if is_running; then
+    echo "Shopizer is already running (PID $(cat "$PID_FILE"))."
+    return 0
+  fi
+  ensure_db_props
+  mkdir -p "$RUN_DIR"
+
+  # Job control puts the background job in its own process group, so stop
+  # can terminate Maven and the forked application JVM together.
+  set -m
+  # Must run from sm-shop: the H2 URL (./SALESMANAGER) is relative to the working dir.
+  (cd "$SHOP_DIR" && exec ../mvnw spring-boot:run "$@") >"$LOG_FILE" 2>&1 &
+  echo $! >"$PID_FILE"
+  set +m
+
+  echo "Shopizer starting (PID $(cat "$PID_FILE")), logs: .shopizer/shopizer.log"
+  echo "Follow startup with: ./shopizer logs"
+}
+
+cmd_stop() {
+  if ! is_running; then
+    echo "Shopizer is not running."
+    rm -f "$PID_FILE"
+    return 0
+  fi
+  local pid
+  pid="$(cat "$PID_FILE")"
+  echo "Stopping Shopizer (PID $pid)..."
+  kill -TERM -- "-$pid" 2>/dev/null || kill -TERM "$pid"
+
+  local waited=0
+  while kill -0 "$pid" 2>/dev/null; do
+    if (( waited >= STOP_TIMEOUT )); then
+      echo "Did not stop within ${STOP_TIMEOUT}s, killing."
+      kill -KILL -- "-$pid" 2>/dev/null || kill -KILL "$pid"
+      break
+    fi
+    sleep 1
+    waited=$((waited + 1))
+  done
+  rm -f "$PID_FILE"
+  echo "Stopped."
+}
+
+cmd_status() {
+  if is_running; then
+    echo "Shopizer is running (PID $(cat "$PID_FILE"))."
+  else
+    echo "Shopizer is not running."
+  fi
+}
+
+cmd_logs() {
+  if [[ ! -f "$LOG_FILE" ]]; then
+    echo "No log file yet. Start the app with: ./shopizer start"
+    return 1
+  fi
+  tail -f "$LOG_FILE"
+}
+
+command="${1:-help}"
+shift || true
+
+case "$command" in
+  install) cmd_install "$@" ;;
+  start)   cmd_start "$@" ;;
+  stop)    cmd_stop ;;
+  restart) cmd_stop; cmd_start "$@" ;;
+  status)  cmd_status ;;
+  logs)    cmd_logs ;;
+  help|-h|--help) usage ;;
+  *)
+    echo "Unknown command: $command" >&2
+    echo >&2
+    usage >&2
+    exit 1
+    ;;
+esac

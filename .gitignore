@@ -34,3 +34,6 @@ sm-shop/src/main/resources/database.properties
 
 # devcontainer feature lock file
 .devcontainer/devcontainer-lock.json
+
+# shopizer control script runtime files
+.shopizer/
