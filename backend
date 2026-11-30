@@ -1,26 +1,26 @@
 #!/usr/bin/env bash
 #
 # Control script for building and running Shopizer locally.
-# Usage: ./shopizer install | start | stop | restart | status | logs | help
+# Usage: ./backend install | start | stop | restart | status | logs | help
 #
 set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 SHOP_DIR="$ROOT_DIR/sm-shop"
-RUN_DIR="$ROOT_DIR/.shopizer"
-PID_FILE="$RUN_DIR/shopizer.pid"
-LOG_FILE="$RUN_DIR/shopizer.log"
+RUN_DIR="$ROOT_DIR/.backend"
+PID_FILE="$RUN_DIR/backend.pid"
+LOG_FILE="$RUN_DIR/backend.log"
 DB_PROPS="$SHOP_DIR/src/main/resources/database.properties"
 DB_PROPS_TEMPLATE="$SHOP_DIR/src/main/resources/profiles/docker/database.properties"
 STOP_TIMEOUT=30
 
 usage() {
   cat <<EOF
-Usage: ./shopizer <command> [maven args]
+Usage: ./backend <command> [maven args]
 
 Commands:
   install   Build all modules (mvnw clean install). Extra args are passed
-            to Maven, e.g. ./shopizer install -DskipTests
+            to Maven, e.g. ./backend install -DskipTests
   start     Start the app in the background (mvnw spring-boot:run in sm-shop)
   stop      Stop the running app
   restart   Stop, then start the app
@@ -29,7 +29,7 @@ Commands:
   help      Show this help
 
 The app listens on http://localhost:8080 (Swagger UI: /swagger-ui.html).
-Log file: .shopizer/shopizer.log
+Log file: .backend/backend.log
 EOF
 }
 
@@ -65,8 +65,8 @@ cmd_start() {
   echo $! >"$PID_FILE"
   set +m
 
-  echo "Shopizer starting (PID $(cat "$PID_FILE")), logs: .shopizer/shopizer.log"
-  echo "Follow startup with: ./shopizer logs"
+  echo "Shopizer starting (PID $(cat "$PID_FILE")), logs: .backend/backend.log"
+  echo "Follow startup with: ./backend logs"
 }
 
 cmd_stop() {
@@ -104,7 +104,7 @@ cmd_status() {
 
 cmd_logs() {
   if [[ ! -f "$LOG_FILE" ]]; then
-    echo "No log file yet. Start the app with: ./shopizer start"
+    echo "No log file yet. Start the app with: ./backend start"
     return 1
   fi
   tail -f "$LOG_FILE"

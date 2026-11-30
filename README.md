@@ -79,13 +79,35 @@ To build the application:
 
 1. Shopizer backend
 
+The `backend` script in the repository root builds the project and runs the
+application in the background (Java 11 required; the bundled Maven wrapper is used):
 
-From the command line:
+	$ ./backend install              # build all modules (mvnw clean install)
+	$ ./backend install -DskipTests  # extra arguments are passed to Maven
+	$ ./backend start                # start the app in the background
+	$ ./backend logs                 # follow the log (Ctrl+C to exit)
+	$ ./backend status               # check whether the app is running
+	$ ./backend stop                 # stop the app
+	$ ./backend restart              # stop, then start
+	$ ./backend help                 # list all commands
 
-	$ cd shopizer
-	$ mvnw clean install
+| Command   | What it does |
+|-----------|--------------|
+| `install` | Runs `./mvnw clean install` in the root. Extra arguments go to Maven. |
+| `start`   | Runs `mvnw spring-boot:run` in `sm-shop` in the background. If `sm-shop/src/main/resources/database.properties` is missing, it is created from the bundled H2 profile. |
+| `stop`    | Stops Maven and the application JVM; force-kills after 30 seconds. |
+| `restart` | `stop` followed by `start`. |
+| `status`  | Reports whether the app is running and its PID. |
+| `logs`    | Follows the application log. |
+
+The app listens on http://localhost:8080 once startup finishes (watch `./backend logs`).
+Runtime files are kept in `.backend/` (`backend.pid`, `backend.log`), which is git-ignored.
+
+To build and run manually without the script:
+
+	$ ./mvnw clean install
 	$ cd sm-shop
-	$ mvnw spring-boot:run
+	$ ../mvnw spring-boot:run
 
 2. Shopizer admin
 
