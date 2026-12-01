@@ -1,8 +1,11 @@
 {
-  "name": "Shopizer (Java 11)",
+  "name": "intermission-shopizer-backend",
   // Java 11 matches <java.version> in pom.xml, the CI image and sm-shop/Dockerfile.
   // Maven itself is not installed on purpose: use the ./mvnw wrapper (Maven 3.5.2).
   "image": "mcr.microsoft.com/devcontainers/java:1-11-bookworm",
+
+  // Fixed Docker container name (instead of a random one) so it is easy to find in `docker ps`.
+  "runArgs": ["--name", "intermission-shopizer-backend"],
 
   "features": {
     "ghcr.io/devcontainers/features/node:1": {},
