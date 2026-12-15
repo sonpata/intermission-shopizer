@@ -9,8 +9,10 @@ import com.salesmanager.core.model.user.Group;
 import com.salesmanager.core.model.user.GroupType;
 import com.salesmanager.core.model.user.Permission;
 import com.salesmanager.shop.constants.Constants;
+import org.apache.commons.lang3.StringUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.dao.DataAccessException;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
@@ -39,7 +41,15 @@ public class UserServicesImpl implements WebUserServices{
 	
 	private static final Logger LOGGER = LoggerFactory.getLogger(UserServicesImpl.class);
 	
-	private static final String DEFAULT_INITIAL_PASSWORD = "password";
+	private static final String DEFAULT_ADMIN = "admin@shopizer.com";
+	
+	/** Password of the default administrator in older versions, only used to detect and replace it */
+	private static final String KNOWN_PASSWORD = "password";
+	
+	private static final int MIN_PASSWORD_LENGTH = 12;
+	
+	@Value("${SHOPIZER_ADMIN_PASSWORD:}")
+	private String initialAdminPassword;
 
 	@Inject
 	private UserService userService;
@@ -113,16 +123,45 @@ public class UserServicesImpl implements WebUserServices{
 	}
 	
 	
+	@Override
+	public void checkInitialAdminPassword() {
+		if(StringUtils.isBlank(initialAdminPassword) || initialAdminPassword.length() < MIN_PASSWORD_LENGTH) {
+			throw new IllegalStateException("Set the environment variable SHOPIZER_ADMIN_PASSWORD to the password for "
+					+ DEFAULT_ADMIN + ", with at least " + MIN_PASSWORD_LENGTH + " characters");
+		}
+	}
+	
+	@Override
+	public void replaceKnownAdminPassword() throws Exception {
+		com.salesmanager.core.model.user.User admin = userService.getByUserName(DEFAULT_ADMIN);
+		if(admin == null || !passwordEncoder.matches(KNOWN_PASSWORD, admin.getAdminPassword())) {
+			return;
+		}
+		if(StringUtils.isBlank(initialAdminPassword)) {
+			LOGGER.warn("{} still has the publicly known default password. Change it, or restart with the environment "
+					+ "variable SHOPIZER_ADMIN_PASSWORD to replace it", DEFAULT_ADMIN);
+			return;
+		}
+		checkInitialAdminPassword();
+		admin.setAdminPassword(passwordEncoder.encode(initialAdminPassword));
+		userService.saveOrUpdate(admin);
+		LOGGER.warn("Replaced the publicly known default password of {} with SHOPIZER_ADMIN_PASSWORD", DEFAULT_ADMIN);
+	}
+	
+	
+	@Override
 	public void createDefaultAdmin() throws Exception {
+
+		  checkInitialAdminPassword();
 
 		  MerchantStore store = merchantStoreService.getByCode(MerchantStore.DEFAULT_STORE);
 
-		  String password = passwordEncoder.encode(DEFAULT_INITIAL_PASSWORD);
+		  String password = passwordEncoder.encode(initialAdminPassword);
 		  
 		  List<Group> groups = groupService.listGroup(GroupType.ADMIN);
 		  
-		  //creation of the super admin admin:password)
-		  com.salesmanager.core.model.user.User user = new com.salesmanager.core.model.user.User("admin@shopizer.com",password,"admin@shopizer.com");
+		  //creation of the super admin
+		  com.salesmanager.core.model.user.User user = new com.salesmanager.core.model.user.User(DEFAULT_ADMIN,password,DEFAULT_ADMIN);
 		  user.setFirstName("Administrator");
 		  user.setLastName("User");
 		  

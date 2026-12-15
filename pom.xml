@@ -40,14 +40,14 @@
 		<shopizer.search.version>2.11.1</shopizer.search.version>
 		<shopizer-canadapost.version>2.15.0</shopizer-canadapost.version>
 
-		<guava.version>27.1-jre</guava.version>
-		<commons-io.version>2.7</commons-io.version>
+		<guava.version>33.8.0-jre</guava.version>
+		<commons-io.version>2.22.0</commons-io.version>
 		<commons-collections4.version>4.1</commons-collections4.version>
-		<commons-validator.version>1.5.1</commons-validator.version>
+		<commons-validator.version>1.10.1</commons-validator.version>
 		<org.mapstruct.version>1.5.5.Final</org.mapstruct.version>
 
 		<org.apache.httpcomponent.version>4.5.14</org.apache.httpcomponent.version>
-		<!-- JAXB 2 (javax.xml.bind), still required by the Canada Post starter and by jjwt.
+		<!-- JAXB 2 (javax.xml.bind), still required by the Canada Post starter.
 		     It lives next to the jakarta.xml.bind version managed by Spring Boot. -->
 		<javax.jaxb-api.version>2.3.1</javax.jaxb-api.version>
 		<javax.jaxb-impl.version>2.3.9</javax.jaxb-impl.version>
@@ -60,8 +60,22 @@
 		<simple-json-version>1.1.1</simple-json-version>
 		<geoip2.version>2.7.0</geoip2.version>
 		<drools.version>8.44.2.Final</drools.version>
-		<google-client-maps-services-version>0.1.6</google-client-maps-services-version>
-		<jwt.version>0.8.0</jwt.version>
+		<google-client-maps-services-version>2.2.0</google-client-maps-services-version>
+		<jwt.version>0.13.0</jwt.version>
+
+		<!-- Security fixes that Spring Boot 3.5.16 (the last 3.5 release) and other libraries do not bring along -->
+		<jackson-bom.version>2.21.10</jackson-bom.version>
+		<log4j2.version>2.25.6</log4j2.version>
+		<commons-lang3.version>3.20.0</commons-lang3.version>
+		<httpclient5.version>5.6.6</httpclient5.version>
+		<httpcore5.version>5.4.4</httpcore5.version>
+		<freemarker.version>2.3.35</freemarker.version>
+		<commons-beanutils.version>1.11.0</commons-beanutils.version>
+		<commons-compress.version>1.28.0</commons-compress.version>
+		<poi.version>5.5.1</poi.version>
+		<mvel.version>2.5.4.Final</mvel.version>
+		<okio.version>3.16.4</okio.version>
+		<opentelemetry.version>1.67.0</opentelemetry.version>
 
 		<!-- api documentation -->
 		<azure-sdk-bom.version>1.3.10</azure-sdk-bom.version>
@@ -116,8 +130,60 @@
 
 			<dependency>
 				<groupId>io.jsonwebtoken</groupId>
-				<artifactId>jjwt</artifactId>
+				<artifactId>jjwt-api</artifactId>
 				<version>${jwt.version}</version>
+			</dependency>
+			<dependency>
+				<groupId>io.jsonwebtoken</groupId>
+				<artifactId>jjwt-impl</artifactId>
+				<version>${jwt.version}</version>
+			</dependency>
+			<dependency>
+				<groupId>io.jsonwebtoken</groupId>
+				<artifactId>jjwt-jackson</artifactId>
+				<version>${jwt.version}</version>
+			</dependency>
+
+			<!-- transitive dependencies, raised for security fixes -->
+			<dependency>
+				<groupId>commons-beanutils</groupId>
+				<artifactId>commons-beanutils</artifactId>
+				<version>${commons-beanutils.version}</version>
+			</dependency>
+			<dependency>
+				<groupId>org.apache.commons</groupId>
+				<artifactId>commons-compress</artifactId>
+				<version>${commons-compress.version}</version>
+			</dependency>
+			<dependency>
+				<groupId>org.apache.poi</groupId>
+				<artifactId>poi</artifactId>
+				<version>${poi.version}</version>
+			</dependency>
+			<dependency>
+				<groupId>org.apache.poi</groupId>
+				<artifactId>poi-ooxml</artifactId>
+				<version>${poi.version}</version>
+			</dependency>
+			<dependency>
+				<groupId>org.apache.poi</groupId>
+				<artifactId>poi-ooxml-lite</artifactId>
+				<version>${poi.version}</version>
+			</dependency>
+			<dependency>
+				<groupId>org.mvel</groupId>
+				<artifactId>mvel2</artifactId>
+				<version>${mvel.version}</version>
+			</dependency>
+			<dependency>
+				<groupId>com.squareup.okio</groupId>
+				<artifactId>okio</artifactId>
+				<version>${okio.version}</version>
+			</dependency>
+			<dependency>
+				<groupId>com.squareup.okio</groupId>
+				<artifactId>okio-jvm</artifactId>
+				<version>${okio.version}</version>
 			</dependency>
 
 			<!-- http://mvnrepository.com/artifact/com.googlecode.json-simple/json-simple -->
@@ -223,7 +289,7 @@
 			<dependency>
 				<groupId>com.google.cloud</groupId>
 				<artifactId>google-cloud-storage</artifactId>
-				<version>1.74.0</version>
+				<version>2.81.0</version>
 				<exclusions>
 					<exclusion>
 						<groupId>com.google.guava</groupId>

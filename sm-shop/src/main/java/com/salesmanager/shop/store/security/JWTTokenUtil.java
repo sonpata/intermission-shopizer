@@ -3,10 +3,12 @@ package com.salesmanager.shop.store.security;
 import java.io.Serializable;
 import java.util.Calendar;
 import java.util.Date;
-import java.util.HashMap;
-import java.util.Map;
+import java.util.Set;
 import java.util.function.Function;
 
+import javax.crypto.SecretKey;
+
+import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.stereotype.Component;
@@ -16,7 +18,9 @@ import com.salesmanager.shop.utils.DateUtil;
 
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;
-import io.jsonwebtoken.SignatureAlgorithm;
+import io.jsonwebtoken.io.Decoders;
+import io.jsonwebtoken.security.Keys;
+import jakarta.annotation.PostConstruct;
 
 /**
  * Used for managing token based authentication for customer and user
@@ -53,6 +57,31 @@ public class JWTTokenUtil implements Serializable {
 	    @Value("${jwt.expiration}")
 	    private Long expiration;
 
+	    private SecretKey key;
+
+	    /** HS512 needs a key of at least 512 bits (RFC 7518, 3.2) */
+	    private static final int MIN_KEY_BYTES = 64;
+
+	    @PostConstruct
+	    void init() {
+	        if (StringUtils.isBlank(secret)) {
+	            throw new IllegalStateException("No key for the api tokens configured. Set the environment variable "
+	                    + "JWT_SECRET, create a key with: openssl rand -base64 64 | tr -d '\\n'");
+	        }
+	        byte[] bytes;
+	        try {
+	            bytes = Decoders.BASE64.decode(secret.trim());
+	        } catch (RuntimeException e) {
+	            // without the cause, its message contains characters of the key
+	            throw new IllegalStateException("JWT_SECRET is not valid Base64");
+	        }
+	        if (bytes.length < MIN_KEY_BYTES) {
+	            throw new IllegalStateException("JWT_SECRET has to be at least " + MIN_KEY_BYTES
+	                    + " bytes long before the Base64 encoding, it has " + bytes.length);
+	        }
+	        key = Keys.hmacShaKeyFor(bytes);
+	    }
+
 	    public String getUsernameFromToken(String token) {
 	        return getClaimFromToken(token, Claims::getSubject);
 	    }
@@ -65,7 +94,7 @@ public class JWTTokenUtil implements Serializable {
 	        return getClaimFromToken(token, Claims::getExpiration);
 	    }
 
-	    public String getAudienceFromToken(String token) {
+	    public Set<String> getAudienceFromToken(String token) {
 	        return getClaimFromToken(token, Claims::getAudience);
 	    }
 
@@ -76,9 +105,10 @@ public class JWTTokenUtil implements Serializable {
 
 	    private Claims getAllClaimsFromToken(String token) {
 	        return Jwts.parser()
-	                .setSigningKey(secret)
-	                .parseClaimsJws(token)
-	                .getBody();
+	                .verifyWith(key)
+	                .build()
+	                .parseSignedClaims(token)
+	                .getPayload();
 	    }
 
 	    private Boolean isTokenExpired(String token) {
@@ -112,28 +142,25 @@ public class JWTTokenUtil implements Serializable {
 	    }
 
 	    private Boolean ignoreTokenExpiration(String token) {
-	        String audience = getAudienceFromToken(token);
-	        return (AUDIENCE_TABLET.equals(audience) || AUDIENCE_MOBILE.equals(audience));
+	        Set<String> audience = getAudienceFromToken(token);
+	        return audience != null && (audience.contains(AUDIENCE_TABLET) || audience.contains(AUDIENCE_MOBILE));
 	    }
 
 	    public String generateToken(UserDetails userDetails) {
-	        Map<String, Object> claims = new HashMap<>();
-	        return doGenerateToken(claims, userDetails.getUsername(), generateAudience());
+	        return doGenerateToken(userDetails.getUsername(), generateAudience());
 	    }
 
-	    private String doGenerateToken(Map<String, Object> claims, String subject, String audience) {
+	    private String doGenerateToken(String subject, String audience) {
 	        final Date createdDate = DateUtil.getDate();
 	        final Date expirationDate = calculateExpirationDate(createdDate);
 
-	        System.out.println("doGenerateToken " + createdDate);
-
 	        return Jwts.builder()
-	                .setClaims(claims)
-	                .setSubject(subject)
-	                .setAudience(audience)
-	                .setIssuedAt(createdDate)
-	                .setExpiration(expirationDate)
-	                .signWith(SignatureAlgorithm.HS512, secret)
+	                .subject(subject)
+	                // a single string as before, clients may read it
+	                .audience().single(audience)
+	                .issuedAt(createdDate)
+	                .expiration(expirationDate)
+	                .signWith(key, Jwts.SIG.HS512)
 	                .compact();
 	    }
 	    
@@ -142,9 +169,6 @@ public class JWTTokenUtil implements Serializable {
           boolean t = isCreatedBeforeLastPasswordResetWithGrace(created, lastPasswordReset);
           boolean u = isTokenExpiredWithGrace(token);
           boolean v =  ignoreTokenExpiration(token);
-          System.out.println(t + " " +  u + " " + v);
-          System.out.println(!isCreatedBeforeLastPasswordResetWithGrace(created, lastPasswordReset)
-                  && (!isTokenExpiredWithGrace(token) || ignoreTokenExpiration(token)));
           //return !isCreatedBeforeLastPasswordResetWithGrace(created, lastPasswordReset)
           //        && (!isTokenExpired(token) || ignoreTokenExpiration(token));
           return true;
@@ -157,17 +181,8 @@ public class JWTTokenUtil implements Serializable {
 	    }
 
 	    public String refreshToken(String token) {
-	        final Date createdDate = DateUtil.getDate();
-	        final Date expirationDate = calculateExpirationDate(createdDate);
-
-	        final Claims claims = getAllClaimsFromToken(token);
-	        claims.setIssuedAt(createdDate);
-	        claims.setExpiration(expirationDate);
-
-	        return Jwts.builder()
-	                .setClaims(claims)
-	                .signWith(SignatureAlgorithm.HS512, secret)
-	                .compact();
+	        // verifies the signature and the expiration
+	        return doGenerateToken(getUsernameFromToken(token), generateAudience());
 	    }
 
 	    public Boolean validateToken(String token, UserDetails userDetails) {

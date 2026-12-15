@@ -10,8 +10,10 @@ import com.salesmanager.core.business.exception.ServiceException;
 import com.salesmanager.core.business.modules.email.Email;
 import com.salesmanager.core.business.modules.email.EmailConfig;
 import com.salesmanager.core.business.modules.email.HtmlEmailSender;
+import com.salesmanager.core.business.modules.utils.EncryptionImpl;
 import com.salesmanager.core.model.merchant.MerchantStore;
 import com.salesmanager.core.model.system.MerchantConfiguration;
+import com.salesmanager.core.modules.utils.Encryption;
 
 @Service("emailService")
 public class EmailServiceImpl implements EmailService {
@@ -21,6 +23,9 @@ public class EmailServiceImpl implements EmailService {
 	
 	@Inject
 	private HtmlEmailSender sender;
+	
+	@Inject
+	private Encryption encryption;
 	
 	@Override
 	public void sendHtmlEmail(MerchantStore store, Email email) throws ServiceException, Exception {
@@ -41,9 +46,12 @@ public class EmailServiceImpl implements EmailService {
 			
 			ObjectMapper mapper = new ObjectMapper();
 			try {
-				emailConfig = mapper.readValue(value, EmailConfig.class);
+				// plain text if it was saved by an older version, see StoredSecretsMigration
+				String json = EncryptionImpl.isCurrentFormat(value) ? encryption.decrypt(value) : value;
+				emailConfig = mapper.readValue(json, EmailConfig.class);
 			} catch(Exception e) {
-				throw new ServiceException("Cannot parse json string " + value);
+				// neither the value nor the cause, both can contain the password
+				throw new ServiceException("Cannot read the email configuration of store " + store.getCode());
 			}
 		}
 		return emailConfig;
@@ -59,8 +67,11 @@ public class EmailServiceImpl implements EmailService {
 			configuration.setKey(Constants.EMAIL_CONFIG);
 		}
 		
-		String value = emailConfig.toJSONString();
-		configuration.setValue(value);
+		try {
+			configuration.setValue(encryption.encrypt(emailConfig.toJSONString()));
+		} catch(Exception e) {
+			throw new ServiceException(e);
+		}
 		merchantConfigurationService.saveOrUpdate(configuration);
 	}
 

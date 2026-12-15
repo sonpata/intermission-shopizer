@@ -53,7 +53,7 @@ jobs:
            command: ls -al
            working_directory: ./sm-shop/target
        - run: |
-           docker login -u shopizerecomm -p $DOCKERHUB_PASSWORD
+           echo "$DOCKERHUB_PASSWORD" | docker login -u shopizerecomm --password-stdin
        - run: |
            (cd sm-shop && docker build . -t shopizerecomm/shopizer:3.2.7)
        - run:

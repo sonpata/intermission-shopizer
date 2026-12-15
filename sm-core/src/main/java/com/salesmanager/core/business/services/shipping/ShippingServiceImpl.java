@@ -23,6 +23,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.salesmanager.core.business.constants.Constants;
 import com.salesmanager.core.business.constants.ShippingConstants;
 import com.salesmanager.core.business.exception.ServiceException;
 import com.salesmanager.core.business.services.catalog.pricing.PricingService;
@@ -68,7 +69,7 @@ public class ShippingServiceImpl implements ShippingService {
 	
 	
 	private final static String SUPPORTED_COUNTRIES = "SUPPORTED_CNTR";
-	private final static String SHIPPING_MODULES = "SHIPPING";
+	private final static String SHIPPING_MODULES = Constants.SHIPPING_MODULES;
 	private final static String SHIPPING_DISTANCE = "shippingDistanceModule";
 
 	

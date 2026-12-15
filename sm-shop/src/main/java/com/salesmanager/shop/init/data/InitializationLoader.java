@@ -14,6 +14,7 @@ import com.salesmanager.core.business.exception.ServiceException;
 import com.salesmanager.core.business.services.merchant.MerchantStoreService;
 import com.salesmanager.core.business.services.reference.init.InitializationDatabase;
 import com.salesmanager.core.business.services.system.MerchantConfigurationService;
+import com.salesmanager.core.business.services.system.StoredSecretsMigration;
 import com.salesmanager.core.business.services.system.SystemConfigurationService;
 import com.salesmanager.core.business.services.user.GroupService;
 import com.salesmanager.core.business.services.user.PermissionService;
@@ -56,6 +57,9 @@ public class InitializationLoader {
 	protected GroupService   groupService;
 	
 	@Inject
+	private StoredSecretsMigration storedSecretsMigration;
+	
+	@Inject
 	private CoreConfiguration configuration;
 	
 	@Inject
@@ -65,14 +69,23 @@ public class InitializationLoader {
 	@PostConstruct
 	public void init() {
 		
+		boolean empty = initializationDatabase.isEmpty();
+		
+		//outside of the try block: do not start with a half initialized database
+		if(empty && this.initDefaultData) {
+			userDetailsService.checkInitialAdminPassword();
+		}
+		
 		try {
 			
-			//Check flag to populate or not the database
-			if(!this.initDefaultData) {
+			if(!empty) {
+				storedSecretsMigration.run();
+				userDetailsService.replaceKnownAdminPassword();
 				return;
 			}
 			
-			if (initializationDatabase.isEmpty()) {
+			//Check flag to populate or not the database
+			if(this.initDefaultData) {
 				
 
 				//All default data to be created

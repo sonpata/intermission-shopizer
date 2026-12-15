@@ -2,6 +2,7 @@ package com.salesmanager.test.shop.integration.system;
 
 import jakarta.inject.Inject;
 
+import org.junit.Assert;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -39,6 +40,14 @@ public class ActuatorTest {
 	      if (response.getStatusCode() != HttpStatus.OK) {
 	          throw new Exception(response.toString());
 	      }
+	  }
+
+	  @Test
+	  public void doesNotExposeTheConfiguration() {
+		  for (String endpoint : new String[] {"env", "configprops", "beans", "heapdump", "loggers"}) {
+			  Assert.assertEquals(endpoint, HttpStatus.NOT_FOUND,
+					  testRestTemplate.getForEntity("/actuator/" + endpoint, String.class).getStatusCode());
+		  }
 	  }
 
 }

@@ -38,8 +38,16 @@ Headless demo Available soon
 From the command line:
 
 ```
-docker run -p 8080:8080 shopizerecomm/shopizer:latest
+docker run -p 8080:8080 \
+ -e SHOPIZER_SECRET_KEY="$(openssl rand -base64 32)" \
+ -e JWT_SECRET="$(openssl rand -base64 64 | tr -d '\n')" \
+ -e SHOPIZER_ADMIN_PASSWORD="<at least 12 characters>" \
+ -e DB_PASSWORD=password \
+ shopizerecomm/shopizer:latest
 ```
+
+`password` is the password of the sample database in the image. Keep the generated values if you keep the data, see
+[Secrets](#secrets).
        
 2. Run the administration tool
 
@@ -104,11 +112,46 @@ application in the background (Java 21 required; the bundled Maven wrapper is us
 The app listens on http://localhost:8080 once startup finishes (watch `./backend logs`).
 Runtime files are kept in `.backend/` (`backend.pid`, `backend.log`), which is git-ignored.
 
-To build and run manually without the script:
+To build and run manually without the script, set the variables described in [Secrets](#secrets) first:
 
 	$ ./mvnw clean install
 	$ cd sm-shop
 	$ ../mvnw spring-boot:run
+
+### Secrets
+
+The repository contains no secrets for real use. Set them as environment variables:
+
+| Variable | Use |
+|----------|-----|
+| `SHOPIZER_SECRET_KEY` | Required. Encrypts the payment, shipping and email settings in the database (AES-256/GCM). 32 random bytes: `openssl rand -base64 32` |
+| `JWT_SECRET` | Required. Signs the API tokens (HS512). At least 64 random bytes: `openssl rand -base64 64 \| tr -d '\n'` |
+| `SHOPIZER_ADMIN_PASSWORD` | Required for an empty database. Password of `admin@shopizer.com`, at least 12 characters |
+| `DB_PASSWORD` | Database password, if `database.properties` comes from the profile `docker`, `local` or `gcp` |
+| `SHOPIZER_LEGACY_SECRET_KEY` | Only for the first start after an upgrade, see below |
+| `MAIL_USERNAME`, `MAIL_PASSWORD` | SMTP server in `email.properties` |
+| `SEARCH_USERNAME`, `SEARCH_PASSWORD` | OpenSearch |
+| `RECAPTCHA_SECRET_KEY`, `RECAPTCHA_SITE_KEY` | reCAPTCHA |
+
+`./backend start` creates the required ones for local use in `.backend/secrets.env` (git-ignored). The password of
+`admin@shopizer.com` is in that file.
+
+**Keep `SHOPIZER_SECRET_KEY` safe.** Without it, the encrypted settings cannot be read any more.
+
+#### Upgrading an installation with the old keys
+
+1. Back up the database. Older versions cannot read the settings after the upgrade.
+2. Set `SHOPIZER_LEGACY_SECRET_KEY` to the previous value of `secretKey` in `shopizer-core.properties`, and set the new
+   variables.
+3. Start the application. It encrypts the stored settings again and logs every one. Remove
+   `SHOPIZER_LEGACY_SECRET_KEY` when there are no errors from `StoredSecretsMigration`.
+4. If `admin@shopizer.com` still has the old default password, it is replaced with `SHOPIZER_ADMIN_PASSWORD`. Without
+   that variable, a warning is logged.
+5. If you used the old default `secretKey`, or kept the email password in the database, treat these credentials as
+   exposed and replace them at the payment, shipping and email providers.
+
+All users have to log in again, because tokens signed with the old key are no longer valid. The actuator only exposes
+`health` and `info`.
 
 ### Upgrading from Java 11
 

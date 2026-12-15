@@ -10,6 +10,7 @@ SHOP_DIR="$ROOT_DIR/sm-shop"
 RUN_DIR="$ROOT_DIR/.backend"
 PID_FILE="$RUN_DIR/backend.pid"
 LOG_FILE="$RUN_DIR/backend.log"
+SECRETS_FILE="$RUN_DIR/secrets.env"
 DB_PROPS="$SHOP_DIR/src/main/resources/database.properties"
 DB_PROPS_TEMPLATE="$SHOP_DIR/src/main/resources/profiles/docker/database.properties"
 STOP_TIMEOUT=30
@@ -37,6 +38,8 @@ Commands:
 Requires Java 21 (JAVA_HOME or java on the PATH).
 The app listens on http://localhost:8080 (Swagger UI: /swagger-ui.html).
 Log file: .backend/backend.log
+Secrets: taken from the environment, missing ones from .backend/secrets.env (created by start,
+contains the password of admin@shopizer.com)
 EOF
 }
 
@@ -60,6 +63,39 @@ ensure_db_props() {
   fi
 }
 
+random_base64() {
+  head -c "$1" /dev/urandom | base64 | tr -d '\n'
+}
+
+# Creates secrets for local use on the first start. Variables that are already set take precedence over the file.
+load_secrets() {
+  if [[ ! -f "$SECRETS_FILE" ]]; then
+    mkdir -p "$RUN_DIR"
+    (
+      umask 077
+      cat >"$SECRETS_FILE" <<EOF
+# Created by ./backend for local use. Keep this file: without SHOPIZER_SECRET_KEY, the payment, shipping and
+# email settings in the database cannot be read any more.
+SHOPIZER_SECRET_KEY=$(random_base64 32)
+JWT_SECRET=$(random_base64 64)
+# Password of admin@shopizer.com in a new database. Also replaces the old default password.
+SHOPIZER_ADMIN_PASSWORD=$(random_base64 18)
+# Password of the H2 database in the repository. It only contains sample data and is not reachable from outside.
+DB_PASSWORD=password
+EOF
+    )
+    echo "Created secrets for local use, including the password of admin@shopizer.com: .backend/secrets.env"
+  fi
+
+  local line name
+  while IFS= read -r line || [[ -n "$line" ]]; do
+    name="${line%%=*}"
+    if [[ "$line" =~ ^[A-Za-z_][A-Za-z_0-9]*= && -z "${!name:-}" ]]; then
+      export "$name=${line#*=}"
+    fi
+  done <"$SECRETS_FILE"
+}
+
 # Settings and data from before the Java 21 upgrade do not work with H2 2.x and Hibernate 6.
 check_upgrade() {
   if grep -qiE '^[[:space:]]*db\.jdbcUrl.*mv_store=false' "$DB_PROPS"; then
@@ -78,8 +114,15 @@ check_upgrade() {
   fi
 }
 
+# Prints a database setting, also if it refers to an environment variable: ${NAME}
 db_prop() {
-  sed -n "s/^[[:space:]]*db\.$1[[:space:]]*=[[:space:]]*//p" "$DB_PROPS" | tail -n 1 | tr -d '\r'
+  local value name
+  value="$(sed -n "s/^[[:space:]]*db\.$1[[:space:]]*=[[:space:]]*//p" "$DB_PROPS" | tail -n 1 | tr -d '\r')"
+  if [[ "$value" =~ ^\$\{([A-Za-z_][A-Za-z_0-9]*)\}$ ]]; then
+    name="${BASH_REMATCH[1]}"
+    value="${!name:?is not set, but used in $DB_PROPS}"
+  fi
+  echo "$value"
 }
 
 # Prints the path of the H2 jar with the given version, downloads it if needed.
@@ -111,6 +154,7 @@ cmd_migrate_db() {
   new_version="$(cd "$ROOT_DIR" && ./mvnw -B -q -N help:evaluate -Dexpression=h2.version -DforceStdout)"
   old_jar="$(h2_jar "$OLD_H2_VERSION")"
   new_jar="$(h2_jar "$new_version")"
+  load_secrets
   user="$(db_prop user)"
   password="$(db_prop password)"
   tmp="$(mktemp -d)"
@@ -146,6 +190,7 @@ cmd_start() {
   require_java
   ensure_db_props
   check_upgrade
+  load_secrets
   mkdir -p "$RUN_DIR"
 
   # Job control puts the background job in its own process group, so stop

@@ -17,7 +17,6 @@
 	<properties>
 		<coverage.lines>.00</coverage.lines>
 		<coverage.branches>.00</coverage.branches>
-		<google-client-maps-services-version>0.1.6</google-client-maps-services-version>
 	</properties>
 
 	<dependencies>
@@ -64,7 +63,7 @@
 			<version>2.17.0</version>
 		</dependency>
 
-		<!-- javax.xml.bind for the canadapost starter and jjwt, both not migrated to jakarta -->
+		<!-- javax.xml.bind for the canadapost starter, not migrated to jakarta -->
 		<dependency>
 			<groupId>javax.xml.bind</groupId>
 			<artifactId>jaxb-api</artifactId>
@@ -162,7 +161,7 @@
 		<dependency>
 			<groupId>org.jsoup</groupId>
 			<artifactId>jsoup</artifactId>
-			<version>1.21.2</version>
+			<version>1.24.1</version>
 		</dependency>
 
 		<!-- https://mvnrepository.com/artifact/org.freemarker/freemarker -->

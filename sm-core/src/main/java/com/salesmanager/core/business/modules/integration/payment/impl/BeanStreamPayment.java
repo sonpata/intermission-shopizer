@@ -109,7 +109,7 @@ public class BeanStreamPayment implements PaymentModule {
 				messageString.append("adjId=").append(trnID).append("&");
 				messageString.append("trnID=").append(trnID);
 				
-				LOGGER.debug("REQUEST SENT TO BEANSTREAM -> " + messageString.toString());
+				LOGGER.debug("Sending request to Beanstream"); // not the content, it contains the credentials
 
 
 
@@ -201,7 +201,7 @@ public class BeanStreamPayment implements PaymentModule {
 			messageString.append("trnAmount=").append(amnt).append("&");
 			messageString.append("adjId=").append(trnID);
 			
-			LOGGER.debug("REQUEST SENT TO BEANSTREAM -> " + messageString.toString());
+			LOGGER.debug("Sending request to Beanstream"); // not the content, it contains the credentials
 	
 			
 		
@@ -258,14 +258,13 @@ public class BeanStreamPayment implements PaymentModule {
 		HttpURLConnection conn =null;
 		try {
 			
-			//transaction = "requestType=BACKEND&merchant_id=300200260&trnType=P&username=carlito&password=shopizer001&orderNumber=caa71106-7e3f-4975-a657-a35904dc32a0&trnCardOwner=Carl Samson&trnCardNumber=5100000020002000&trnExpMonth=10&trnExpYear=14&trnCardCvd=123&trnAmount=77.01&ordName=Carl S&ordAddress1=358 Du Languedoc&ordCity=Victoria&ordProvince=BC&ordPostalCode=V8T2E7&ordCountry=CA&ordPhoneNumber=(444) 555-6666&ordEmailAddress=csamson777@yahoo.com";
 			/**
-			requestType=BACKEND&merchant_id=300200260
+			requestType=BACKEND&merchant_id=123456789
 			&trnType=P
-			&username=carlito&password=shopizer001
+			&username=user1234&password=pass1234
 			&orderNumber=caa71106-7e3f-4975-a657-a35904dc32a0
-			&trnCardOwner=Carl Samson
-			&trnCardNumber=5100000020002000
+			&trnCardOwner=Joe Test
+			&trnCardNumber=4030000010001234
 			&trnExpMonth=10
 			&trnExpYear=14
 			&trnCardCvd=123

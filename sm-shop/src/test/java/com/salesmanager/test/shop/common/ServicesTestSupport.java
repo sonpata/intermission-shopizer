@@ -52,7 +52,7 @@ public class ServicesTestSupport {
 	protected TestRestTemplate testRestTemplate;
 
 	protected HttpHeaders getHeader() {
-		return getHeader("admin@shopizer.com", "password");
+		return getHeader("admin@shopizer.com", TestSecrets.ADMIN_PASSWORD);
 	}
 
 	protected HttpHeaders getHeader(final String userName, final String password) {

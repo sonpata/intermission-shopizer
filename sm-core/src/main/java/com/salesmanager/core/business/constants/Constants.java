@@ -49,5 +49,6 @@ public class Constants {
   public final static Currency DEFAULT_CURRENCY = Currency.getInstance(Locale.US);
   
   public final static String PAYMENT_MODULES = "PAYMENT";
+  public final static String SHIPPING_MODULES = "SHIPPING";
 
 }

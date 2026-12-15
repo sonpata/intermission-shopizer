@@ -1,3 +1,22 @@
+Secrets and cryptography
+
+See "Secrets" in README.md for the variables and the steps an existing installation needs.
+
+- Secrets come from environment variables, the application does not start without SHOPIZER_SECRET_KEY and JWT_SECRET
+- Settings in the database are encrypted with AES-256/GCM instead of AES-128/CBC with a fixed IV, existing ones are converted
+- The email configuration of a store is encrypted, it was plain text
+- No default password for admin@shopizer.com (SHOPIZER_ADMIN_PASSWORD), the old one is replaced
+- API tokens need a key of at least 512 bits, existing tokens are invalid
+- The actuator only exposes health (without details) and info
+- Library updates for known vulnerabilities, jjwt 0.13
+
+Known vulnerabilities that remain:
+- Spring Framework 6.2.19 (CVE-2026-47890, CVE-2026-47884, CVE-2026-59281): only fixed in 7.0.9, needs Spring Boot 4.
+  The affected server sent event fragments and XsltView are not used here
+- Infinispan 9.4 (CVE-2020-25711, CVE-2023-5384): infinispan-tree does not exist in later versions
+- OpenSearch 2.2.0 (GHSA-6g3j-p5g6-992f): set by the Shopizer search starter
+
+
 Azure replaces AWS
 
 See "Moving from AWS to Azure" in README.md for the settings and the steps an existing installation needs.
