@@ -28,10 +28,21 @@
 			<artifactId>spring-boot-starter-data-jpa</artifactId>
 		</dependency>
 
-		<!-- https://mvnrepository.com/artifact/org.hibernate/hibernate-ehcache -->
+		<!-- second level cache and spring cache, both through JCache (JSR-107) -->
 		<dependency>
-			<groupId>org.hibernate</groupId>
-			<artifactId>hibernate-ehcache</artifactId>
+			<groupId>org.hibernate.orm</groupId>
+			<artifactId>hibernate-jcache</artifactId>
+		</dependency>
+		<dependency>
+			<groupId>org.ehcache</groupId>
+			<artifactId>ehcache</artifactId>
+			<classifier>jakarta</classifier>
+		</dependency>
+
+		<!-- jakarta.mail -->
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-mail</artifactId>
 		</dependency>
 
 		<!-- sm-core-model -->
@@ -53,6 +64,16 @@
 			<version>2.17.0</version>
 		</dependency>
 
+		<!-- javax.xml.bind for the canadapost starter and jjwt, both not migrated to jakarta -->
+		<dependency>
+			<groupId>javax.xml.bind</groupId>
+			<artifactId>jaxb-api</artifactId>
+		</dependency>
+		<dependency>
+			<groupId>com.sun.xml.bind</groupId>
+			<artifactId>jaxb-impl</artifactId>
+		</dependency>
+
 		<dependency>
 			<groupId>com.shopizer</groupId>
 			<artifactId>shopizer-commons</artifactId>
@@ -66,7 +87,6 @@
 			<artifactId>shopizer-search-opensearch-spring-boot-starter</artifactId>
 			<version>1.0.3</version>
 		</dependency>
-		
 
 		<!--
 		Want to use Square Payment Module ?
@@ -77,26 +97,10 @@
         </dependency>
         -->
 
-
 		<!-- Google Map API -->
 		<dependency>
 			<groupId>com.google.maps</groupId>
 			<artifactId>google-maps-services</artifactId>
-		</dependency>
-
-		<dependency>
-			<groupId>org.kie</groupId>
-			<artifactId>kie-ci</artifactId>
-			<exclusions>
-				<exclusion>
-					<groupId>com.google.guava</groupId>
-					<artifactId>guava</artifactId>
-				</exclusion>
-				<exclusion>
-					<groupId>javax.annotation</groupId>
-					<artifactId>jsr250-api</artifactId>
-				</exclusion>
-			</exclusions>
 		</dependency>
 
 		<dependency>
@@ -114,10 +118,14 @@
 			<artifactId>drools-compiler</artifactId>
 		</dependency>
 
-		<!--spring integration -->
 		<dependency>
-			<groupId>org.kie</groupId>
-			<artifactId>kie-spring</artifactId>
+			<groupId>org.drools</groupId>
+			<artifactId>drools-engine</artifactId>
+		</dependency>
+
+		<dependency>
+			<groupId>org.drools</groupId>
+			<artifactId>drools-mvel</artifactId>
 		</dependency>
 		<!-- end rules engine -->
 
@@ -148,6 +156,13 @@
 					<artifactId>commons-collections</artifactId>
 				</exclusion>
 			</exclusions>
+		</dependency>
+
+		<!-- org.jsoup.helper.Validate, used to come transitively with drools 7 -->
+		<dependency>
+			<groupId>org.jsoup</groupId>
+			<artifactId>jsoup</artifactId>
+			<version>1.21.2</version>
 		</dependency>
 
 		<!-- https://mvnrepository.com/artifact/org.freemarker/freemarker -->
@@ -212,7 +227,6 @@
 			<artifactId>braintree-java</artifactId>
 		</dependency>
 
-
 		<!-- https://mvnrepository.com/artifact/com.maxmind.geoip2/geoip2 -->
 		<dependency>
 			<groupId>com.maxmind.geoip2</groupId>
@@ -240,6 +254,5 @@
 		</dependency>
 
 	</dependencies>
-	
 
 </project>

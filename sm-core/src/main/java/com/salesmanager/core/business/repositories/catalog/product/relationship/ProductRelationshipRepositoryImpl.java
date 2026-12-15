@@ -8,8 +8,8 @@ import com.salesmanager.core.model.reference.language.Language;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
-import javax.persistence.EntityManager;
-import javax.persistence.PersistenceContext;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.PersistenceContext;
 
 
 public class ProductRelationshipRepositoryImpl implements ProductRelationshipRepositoryCustom {
@@ -115,7 +115,7 @@ public class ProductRelationshipRepositoryImpl implements ProductRelationshipRep
   private static final String HQL_GET_PRODUCT_RELATIONSHIP_BY_STORE_ID =
       "select distinct pr from ProductRelationship as pr "
           + "where pr.store.id=:store "
-          + "and pr.product=null";
+          + "and pr.product is null";
   private static final String HQL_GET_PRODUCT_RELATIONSHIP_BY_CODE_AND_STORE_ID =
       "select distinct pr from ProductRelationship as pr "
           + "left join fetch pr.product p "

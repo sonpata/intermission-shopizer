@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Hibernate second level cache, see DataConfiguration. Regions are created on demand from the default template. -->
+<config xmlns="http://www.ehcache.org/v3"
+        xmlns:jsr107="http://www.ehcache.org/v3/jsr107">
+
+    <service>
+        <jsr107:defaults default-template="default">
+            <jsr107:cache name="default-update-timestamps-region" template="timestamps"/>
+        </jsr107:defaults>
+    </service>
+
+    <cache-template name="default">
+        <expiry>
+            <ttl unit="seconds">120</ttl>
+        </expiry>
+        <heap unit="entries">10000</heap>
+    </cache-template>
+
+    <!-- must outlive every cached query result -->
+    <cache-template name="timestamps">
+        <expiry>
+            <none/>
+        </expiry>
+        <heap unit="entries">10000</heap>
+    </cache-template>
+
+</config>

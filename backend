@@ -28,6 +28,7 @@ Commands:
   logs      Follow the app log (Ctrl+C to exit)
   help      Show this help
 
+Requires Java 21 (JAVA_HOME or java on the PATH).
 The app listens on http://localhost:8080 (Swagger UI: /swagger-ui.html).
 Log file: .backend/backend.log
 EOF
@@ -35,6 +36,15 @@ EOF
 
 is_running() {
   [[ -f "$PID_FILE" ]] && kill -0 "$(cat "$PID_FILE")" 2>/dev/null
+}
+
+require_java() {
+  local java="${JAVA_HOME:+$JAVA_HOME/bin/}java" version
+  version="$("$java" -version 2>&1 | sed -n 's/.*version "\([0-9]*\).*/\1/p' | head -n 1)"
+  if (( ${version:-0} < 21 )); then
+    echo "Java 21 is required, found: ${version:-none}. Set JAVA_HOME or run: sdk use java <21-version>" >&2
+    exit 1
+  fi
 }
 
 ensure_db_props() {
@@ -45,6 +55,7 @@ ensure_db_props() {
 }
 
 cmd_install() {
+  require_java
   cd "$ROOT_DIR"
   ./mvnw clean install "$@"
 }
@@ -54,6 +65,7 @@ cmd_start() {
     echo "Shopizer is already running (PID $(cat "$PID_FILE"))."
     return 0
   fi
+  require_java
   ensure_db_props
   mkdir -p "$RUN_DIR"
 

@@ -1,4 +1,4 @@
-# Shopizer 3 (for java 17 +) (tested with Java 11, 17)
+# Shopizer 3 (for Java 21)
 
 3.2.7
 
@@ -80,7 +80,7 @@ To build the application:
 1. Shopizer backend
 
 The `backend` script in the repository root builds the project and runs the
-application in the background (Java 11 required; the bundled Maven wrapper is used):
+application in the background (Java 21 required; the bundled Maven wrapper is used):
 
 	$ ./backend install              # build all modules (mvnw clean install)
 	$ ./backend install -DskipTests  # extra arguments are passed to Maven

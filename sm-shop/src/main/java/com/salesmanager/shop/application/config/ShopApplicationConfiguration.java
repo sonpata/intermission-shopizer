@@ -25,7 +25,10 @@ import org.springframework.http.converter.ByteArrayHttpMessageConverter;
 import org.springframework.http.converter.HttpMessageConverter;
 import org.springframework.http.converter.json.MappingJackson2HttpMessageConverter;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
+import org.springframework.validation.Errors;
+import org.springframework.validation.Validator;
 import org.springframework.web.servlet.config.annotation.InterceptorRegistry;
+import org.springframework.web.servlet.config.annotation.PathMatchConfigurer;
 import org.springframework.web.servlet.config.annotation.ViewControllerRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 import org.springframework.web.servlet.i18n.LocaleChangeInterceptor;
@@ -67,6 +70,35 @@ public class ShopApplicationConfiguration implements WebMvcConfigurer {
   @Override
   public void configureMessageConverters(List<HttpMessageConverter<?>> converters) {
     converters.add(new MappingJackson2HttpMessageConverter());
+  }
+
+  /**
+   * Spring 6 no longer maps /path/ to /path. Existing api clients rely on it.
+   * TODO deprecated in Spring 6, clients have to drop the trailing slash before Spring 7
+   */
+  @Override
+  @SuppressWarnings("deprecation")
+  public void configurePathMatch(PathMatchConfigurer configurer) {
+    configurer.setUseTrailingSlashMatch(true);
+  }
+
+  /**
+   * Keeps @Valid without effect, as it was before springdoc brought a bean validation provider to the classpath.
+   * Remove this method to enforce the constraints of the api models.
+   */
+  @Override
+  public Validator getValidator() {
+    return new Validator() {
+      @Override
+      public boolean supports(Class<?> clazz) {
+        return false;
+      }
+
+      @Override
+      public void validate(Object target, Errors errors) {
+        // never called, supports nothing
+      }
+    };
   }
 
   @Override
