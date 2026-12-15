@@ -122,6 +122,33 @@ An existing installation needs these steps:
 - **API documentation:** the OpenAPI document moved from `/v2/api-docs` to `/v3/api-docs` and has the OpenAPI 3
   format. Update code generators and other tools that read it.
 
+### Moving from AWS to Azure
+
+Azure Blob Storage replaces AWS S3 and Azure Communication Services Email replaces AWS SES. The AWS settings are no
+longer read.
+
+| Before | Now |
+|--------|-----|
+| `config.cms.method=aws` | `config.cms.method=azure` |
+| `config.cms.aws.bucket` | `config.cms.azure.container` |
+| `config.cms.aws.region` | `config.cms.azure.endpoint`, e.g. `https://<account>.blob.core.windows.net` |
+| `config.emailSender=ses` | `config.emailSender=azure` |
+| `config.emailSender.region` | `config.emailSender.azure.endpoint`, e.g. `https://<resource>.communication.azure.com` |
+| `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` | `AZURE_STORAGE_CONNECTION_STRING`, `AZURE_COMMUNICATION_CONNECTION_STRING` |
+| Spring profile `aws` | Spring profile `azure` |
+
+Without a connection string, Shopizer signs in on the endpoint with a managed identity or another source supported by
+`DefaultAzureCredential`. For the storage it needs the role "Storage Blob Data Contributor".
+
+- **Container:** create it first, with the public access level "blob". Browsers load images directly from it, and
+  Azure has no access level for single files. Everything in it is public to anyone who knows the URL, including
+  digital products, as it was with S3.
+- **Existing files:** copy the content of the bucket to the container with the same paths, for example with
+  [AzCopy](https://learn.microsoft.com/azure/storage/common/storage-use-azcopy-s3), and set `config.cms.contentUrl` to
+  `https://<account>.blob.core.windows.net/<container>`.
+- **Email:** connect a verified domain to the Azure resource and add the email address of each store as a sender
+  address (MailFrom).
+
 2. Shopizer admin
 
 Form compiling and running Shopizer admin consult the repo README file

@@ -1,3 +1,13 @@
+Azure replaces AWS
+
+See "Moving from AWS to Azure" in README.md for the settings and the steps an existing installation needs.
+
+- Azure Blob Storage replaces AWS S3 (config.cms.method=azure)
+- Azure Communication Services Email replaces AWS SES (config.emailSender=azure)
+- The mysql profile sends email through Azure by default, it was AWS SES before
+- Deleting a product image now also deletes its files in the cloud storage, they stayed in S3
+
+
 Upgrade to Java 21, Spring Boot 3.5 and Jakarta EE
 
 See "Upgrading from Java 11" in README.md for the steps an existing installation needs.

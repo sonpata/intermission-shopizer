@@ -64,6 +64,7 @@
 		<jwt.version>0.8.0</jwt.version>
 
 		<!-- api documentation -->
+		<azure-sdk-bom.version>1.3.10</azure-sdk-bom.version>
 		<springdoc.version>2.8.17</springdoc.version>
 		<!-- keep in line with the swagger-core version used by springdoc -->
 		<swagger-core.version>2.2.47</swagger-core.version>
@@ -209,18 +210,13 @@
 				</exclusions>
 			</dependency>
 
-			<!-- https://mvnrepository.com/artifact/com.amazonaws/aws-java-sdk-s3 -->
+			<!-- Azure, blob storage and email -->
 			<dependency>
-				<groupId>com.amazonaws</groupId>
-				<artifactId>aws-java-sdk-s3</artifactId>
-				<version>1.11.640</version>
-			</dependency>
-
-			<!-- https://mvnrepository.com/artifact/com.amazonaws/aws-java-sdk-ses -->
-			<dependency>
-				<groupId>com.amazonaws</groupId>
-				<artifactId>aws-java-sdk-ses</artifactId>
-				<version>1.11.640</version>
+				<groupId>com.azure</groupId>
+				<artifactId>azure-sdk-bom</artifactId>
+				<version>${azure-sdk-bom.version}</version>
+				<type>pom</type>
+				<scope>import</scope>
 			</dependency>
 
 			<!-- google cloud storage -->
