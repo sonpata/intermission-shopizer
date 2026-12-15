@@ -12,6 +12,7 @@
 /bin/
 /WebContent/
 sm-shop/SALESMANAGER.lock.db
+sm-shop/SALESMANAGER.*.bak
 .DS_Store
 */sm-shop/**
 .project

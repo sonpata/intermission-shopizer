@@ -60,7 +60,8 @@ public class CategoryApi {
 	@Inject
 	private UserFacade userFacade;
 
-	@GetMapping(value = "/category/{id}", produces = { APPLICATION_JSON_VALUE })
+	// digits only, every other value is a friendly url (see getByfriendlyUrl)
+	@GetMapping(value = "/category/{id:\\d+}", produces = { APPLICATION_JSON_VALUE })
 	@Operation(summary = "Get category list for an given Category id", description = "List current Category and child category")
 	@ApiResponses(value = {
 			@ApiResponse(responseCode = "200", description = "List of category found", content = @Content(schema = @Schema(implementation = ReadableCategory.class))) })
@@ -74,7 +75,7 @@ public class CategoryApi {
 		return category;
 	}
 
-	@GetMapping(value = "/category/{friendlyUrl}", produces = { APPLICATION_JSON_VALUE })
+	@GetMapping(value = "/category/{friendlyUrl:(?!\\d+$).+}", produces = { APPLICATION_JSON_VALUE })
 	@Operation(summary = "Get category list for an given Category code", description = "List current Category and child category")
 	@ApiResponses(value = {
 			@ApiResponse(responseCode = "200", description = "List of category found", content = @Content(schema = @Schema(implementation = ReadableCategory.class))) })

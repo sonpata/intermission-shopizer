@@ -11,7 +11,7 @@ orbs:
 executors:
   shopizer-ci:
     docker:
-      - image: shopizerecomm/ci:java11
+      - image: cimg/openjdk:21.0
         auth:
           username: shopizerecomm
           password: $DOCKERHUB_PASSWORD  
@@ -27,10 +27,8 @@ jobs:
       - checkout
       - run: echo "shopizer build and test (1)"
       - run:
-          name: Run shell script
-          command: |
-            set -x
-            /home/shopizer/tools/shopizer.sh tests
+          name: Build and test
+          command: ./mvnw -B clean install
       - persist_to_workspace:
           root: .
           paths:

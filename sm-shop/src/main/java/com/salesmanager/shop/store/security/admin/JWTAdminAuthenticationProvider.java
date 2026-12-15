@@ -10,6 +10,7 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.core.AuthenticationException;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
+import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
 
@@ -37,7 +38,13 @@ public class JWTAdminAuthenticationProvider extends DaoAuthenticationProvider {
         UsernamePasswordAuthenticationToken auth = (UsernamePasswordAuthenticationToken) authentication;
         String name = auth.getName();
         Object credentials = auth.getCredentials();
-        UserDetails user = jwtAdminDetailsService.loadUserByUsername(name);
+        UserDetails user;
+        try {
+            user = jwtAdminDetailsService.loadUserByUsername(name);
+        } catch (UsernameNotFoundException e) {
+            // same answer as for a wrong password, otherwise the login reveals which users exist
+            throw new BadCredentialsException("Username/Password does not match for " + auth.getPrincipal(), e);
+        }
         if (user == null) {
             throw new BadCredentialsException("Username/Password does not match for " + auth.getPrincipal());
         }

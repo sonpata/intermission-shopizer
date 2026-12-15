@@ -99,6 +99,16 @@ public class MultipleEntryPointsSecurityConfig {
 	}
 
 	/**
+	 * Stores the authentication in the http session and renews the session id on login, for every way to
+	 * authenticate (token, basic, form). This was the default before Spring Security 6, api clients can rely on it.
+	 */
+	private static HttpSecurity keepAuthenticationInSession(HttpSecurity http) throws Exception {
+		return http
+				.securityContext(context -> context.requireExplicitSave(false))
+				.sessionManagement(session -> session.requireExplicitAuthenticationStrategy(false));
+	}
+
+	/**
 	 * shop / customer
 	 * 
 	 * @author dur9213
@@ -118,7 +128,7 @@ public class MultipleEntryPointsSecurityConfig {
 		@Order(1)
 		public SecurityFilterChain shopFilterChain(HttpSecurity http,
 				@Qualifier("customerAuthenticationManager") AuthenticationManager authenticationManager) throws Exception {
-			return http
+			return keepAuthenticationInSession(http)
 					.securityMatcher("/shop/**")
 					.authenticationManager(authenticationManager)
 					.csrf(AbstractHttpConfigurer::disable)
@@ -156,7 +166,7 @@ public class MultipleEntryPointsSecurityConfig {
 		public SecurityFilterChain servicesFilterChain(HttpSecurity http, WebUserServices userDetailsService,
 				PasswordEncoder passwordEncoder,
 				ServicesAuthenticationSuccessHandler servicesAuthenticationSuccessHandler) throws Exception {
-			return http
+			return keepAuthenticationInSession(http)
 					.securityMatcher("/services/**")
 					.authenticationManager(new ProviderManager(daoProvider(userDetailsService, passwordEncoder)))
 					.csrf(AbstractHttpConfigurer::disable)
@@ -201,7 +211,7 @@ public class MultipleEntryPointsSecurityConfig {
 		public SecurityFilterChain adminApiFilterChain(HttpSecurity http,
 				@Qualifier("jwtAdminAuthenticationManager") AuthenticationManager authenticationManager,
 				AuthenticationTokenFilter authenticationTokenFilter) throws Exception {
-			return http
+			return keepAuthenticationInSession(http)
 					.securityMatcher(API_VERSION + "/private/**")
 					.authenticationManager(authenticationManager)
 					.authorizeHttpRequests(auth -> auth
@@ -255,7 +265,7 @@ public class MultipleEntryPointsSecurityConfig {
 		public SecurityFilterChain customerApiFilterChain(HttpSecurity http,
 				@Qualifier("jwtCustomerAuthenticationManager") AuthenticationManager authenticationManager,
 				AuthenticationTokenFilter authenticationTokenFilter) throws Exception {
-			return http
+			return keepAuthenticationInSession(http)
 					.securityMatcher(API_VERSION + "/auth/**")
 					.authenticationManager(authenticationManager)
 					.authorizeHttpRequests(auth -> auth

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 #
 # Control script for building and running Shopizer locally.
-# Usage: ./backend install | start | stop | restart | status | logs | help
+# Usage: ./backend install | start | stop | restart | status | logs | migrate-db | help
 #
 set -euo pipefail
 
@@ -13,6 +13,9 @@ LOG_FILE="$RUN_DIR/backend.log"
 DB_PROPS="$SHOP_DIR/src/main/resources/database.properties"
 DB_PROPS_TEMPLATE="$SHOP_DIR/src/main/resources/profiles/docker/database.properties"
 STOP_TIMEOUT=30
+OLD_DB="$SHOP_DIR/SALESMANAGER.h2.db"
+NEW_DB="$SHOP_DIR/SALESMANAGER.mv.db"
+OLD_H2_VERSION=1.4.200
 
 usage() {
   cat <<EOF
@@ -26,6 +29,9 @@ Commands:
   restart   Stop, then start the app
   status    Show whether the app is running
   logs      Follow the app log (Ctrl+C to exit)
+  migrate-db
+            Convert sm-shop/SALESMANAGER.h2.db (H2 1.x, used before the
+            Java 21 upgrade) to the H2 2.x format
   help      Show this help
 
 Requires Java 21 (JAVA_HOME or java on the PATH).
@@ -54,6 +60,78 @@ ensure_db_props() {
   fi
 }
 
+# Settings and data from before the Java 21 upgrade do not work with H2 2.x and Hibernate 6.
+check_upgrade() {
+  if grep -qiE '^[[:space:]]*db\.jdbcUrl.*mv_store=false' "$DB_PROPS"; then
+    echo "$DB_PROPS is outdated: H2 2.x rejects mv_store=false." >&2
+    echo "In db.jdbcUrl, replace mv_store=false with NON_KEYWORDS=VALUE." >&2
+    exit 1
+  fi
+  if grep -qE '^[[:space:]]*hibernate\.dialect.*MySQL5' "$DB_PROPS"; then
+    echo "$DB_PROPS is outdated: set hibernate.dialect=org.hibernate.dialect.MySQLDialect." >&2
+    exit 1
+  fi
+  if [[ -f "$OLD_DB" ]] && grep -qE '^[[:space:]]*db\.jdbcUrl.*h2.*file' "$DB_PROPS"; then
+    echo "Found a database of H2 1.x, its data would be ignored: $OLD_DB" >&2
+    echo "Run ./backend migrate-db to convert it, or move the file away." >&2
+    exit 1
+  fi
+}
+
+db_prop() {
+  sed -n "s/^[[:space:]]*db\.$1[[:space:]]*=[[:space:]]*//p" "$DB_PROPS" | tail -n 1 | tr -d '\r'
+}
+
+# Prints the path of the H2 jar with the given version, downloads it if needed.
+h2_jar() {
+  local jar="$HOME/.m2/repository/com/h2database/h2/$1/h2-$1.jar"
+  if [[ ! -f "$jar" ]]; then
+    (cd "$ROOT_DIR" && ./mvnw -B -q -N dependency:get -Dartifact="com.h2database:h2:$1" -Dtransitive=false) >&2
+  fi
+  echo "$jar"
+}
+
+cmd_migrate_db() {
+  require_java
+  ensure_db_props
+  if is_running; then
+    echo "Stop Shopizer first: ./backend stop" >&2
+    exit 1
+  fi
+  if [[ ! -f "$OLD_DB" ]]; then
+    echo "Nothing to migrate, $OLD_DB does not exist."
+    return 0
+  fi
+  if [[ -e "$OLD_DB.bak" || -e "$NEW_DB.bak" ]]; then
+    echo "Backup of an earlier migration found, move it away first: $SHOP_DIR/SALESMANAGER.*.bak" >&2
+    exit 1
+  fi
+
+  local java="${JAVA_HOME:+$JAVA_HOME/bin/}java" old_jar new_jar new_version tmp user password
+  new_version="$(cd "$ROOT_DIR" && ./mvnw -B -q -N help:evaluate -Dexpression=h2.version -DforceStdout)"
+  old_jar="$(h2_jar "$OLD_H2_VERSION")"
+  new_jar="$(h2_jar "$new_version")"
+  user="$(db_prop user)"
+  password="$(db_prop password)"
+  tmp="$(mktemp -d)"
+  # shellcheck disable=SC2064
+  trap "rm -rf '$tmp'" EXIT
+
+  # Works on a copy, the databases in sm-shop are only touched after the conversion succeeded.
+  cp "$OLD_DB" "$tmp/OLD.h2.db"
+  "$java" -cp "$old_jar" org.h2.tools.Script -url "jdbc:h2:file:$tmp/OLD;MV_STORE=FALSE;IFEXISTS=TRUE" \
+    -user "$user" -password "$password" -script "$tmp/dump.sql"
+  "$java" -cp "$new_jar" org.h2.tools.RunScript -url "jdbc:h2:file:$tmp/NEW;NON_KEYWORDS=VALUE" \
+    -user "$user" -password "$password" -script "$tmp/dump.sql" -options FROM_1X
+
+  if [[ -f "$NEW_DB" ]]; then
+    mv "$NEW_DB" "$NEW_DB.bak"
+  fi
+  mv "$tmp/NEW.mv.db" "$NEW_DB"
+  mv "$OLD_DB" "$OLD_DB.bak"
+  echo "Converted to $NEW_DB. The previous files are kept as SALESMANAGER.*.bak."
+}
+
 cmd_install() {
   require_java
   cd "$ROOT_DIR"
@@ -67,6 +145,7 @@ cmd_start() {
   fi
   require_java
   ensure_db_props
+  check_upgrade
   mkdir -p "$RUN_DIR"
 
   # Job control puts the background job in its own process group, so stop
@@ -132,6 +211,7 @@ case "$command" in
   restart) cmd_stop; cmd_start "$@" ;;
   status)  cmd_status ;;
   logs)    cmd_logs ;;
+  migrate-db) cmd_migrate_db ;;
   help|-h|--help) usage ;;
   *)
     echo "Unknown command: $command" >&2

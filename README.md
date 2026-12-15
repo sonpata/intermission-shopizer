@@ -99,6 +99,7 @@ application in the background (Java 21 required; the bundled Maven wrapper is us
 | `restart` | `stop` followed by `start`. |
 | `status`  | Reports whether the app is running and its PID. |
 | `logs`    | Follows the application log. |
+| `migrate-db` | Converts an H2 database from before the Java 21 upgrade, see [Upgrading](#upgrading-from-java-11). |
 
 The app listens on http://localhost:8080 once startup finishes (watch `./backend logs`).
 Runtime files are kept in `.backend/` (`backend.pid`, `backend.log`), which is git-ignored.
@@ -108,6 +109,18 @@ To build and run manually without the script:
 	$ ./mvnw clean install
 	$ cd sm-shop
 	$ ../mvnw spring-boot:run
+
+### Upgrading from Java 11
+
+An existing installation needs these steps:
+
+- **H2 database:** H2 2.x does not read `sm-shop/SALESMANAGER.h2.db`. Run `./backend migrate-db` to convert it.
+  The previous files are kept as `SALESMANAGER.*.bak`. Without the script the old file is ignored silently.
+- **`sm-shop/src/main/resources/database.properties`** (git-ignored, so not updated by a pull):
+  - H2: replace `mv_store=false` with `NON_KEYWORDS=VALUE` in `db.jdbcUrl`.
+  - MySQL: set `hibernate.dialect=org.hibernate.dialect.MySQLDialect`.
+- **API documentation:** the OpenAPI document moved from `/v2/api-docs` to `/v3/api-docs` and has the OpenAPI 3
+  format. Update code generators and other tools that read it.
 
 2. Shopizer admin
 
