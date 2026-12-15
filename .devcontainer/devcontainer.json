@@ -8,6 +8,16 @@
   "runArgs": ["--name", "intermission-shopizer-backend"],
 
   "features": {
+    // Installs JDKs via SDKMAN: 11 stays the default (current) JDK, 21 (next LTS,
+    // target of the modernization work) is installed alongside it.
+    // Switch per shell with `sdk use java <21-version>` (`sdk list java | grep installed`),
+    // or permanently with `sdk default java <version>`.
+    // ("version" cannot be "none" here: the feature then fails on `sdk default java none`.)
+    "ghcr.io/devcontainers/features/java:1": {
+      "version": "11",
+      "additionalVersions": "21",
+      "jdkDistro": "ms"
+    },
     "ghcr.io/devcontainers/features/node:1": {},
     "ghcr.io/anthropics/devcontainer-features/claude-code:1": {}
   },
