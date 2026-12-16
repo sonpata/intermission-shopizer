@@ -1,23 +1,28 @@
 package com.salesmanager.shop.application.config;
 
-import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.context.annotation.Primary;
 import org.springframework.core.annotation.Order;
 import org.springframework.http.HttpMethod;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.AuthenticationProvider;
-import org.springframework.security.config.annotation.authentication.builders.AuthenticationManagerBuilder;
+import org.springframework.security.authentication.ProviderManager;
+import org.springframework.security.authentication.ProviderNotFoundException;
+import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
-import org.springframework.security.config.annotation.web.builders.WebSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
-import org.springframework.security.config.annotation.web.configuration.WebSecurityConfigurerAdapter;
+import org.springframework.security.config.annotation.web.configuration.WebSecurityCustomizer;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.AuthenticationEntryPoint;
+import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.www.BasicAuthenticationEntryPoint;
 import org.springframework.security.web.authentication.www.BasicAuthenticationFilter;
+import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
+import org.springframework.security.web.util.matcher.RequestMatcher;
 
 import com.salesmanager.shop.admin.security.UserAuthenticationSuccessHandler;
 import com.salesmanager.shop.admin.security.WebUserServices;
@@ -32,7 +37,11 @@ import com.salesmanager.shop.store.security.services.CredentialsServiceImpl;
 
 /**
  * Main entry point for security - admin - customer - auth - private - services
- * 
+ *
+ * <p>One {@link SecurityFilterChain} per entry point (the chains are evaluated in {@link Order}
+ * order, the first chain whose security matcher matches the request handles it). Each chain uses
+ * its own {@link AuthenticationManager}.
+ *
  * @author dur9213
  *
  */
@@ -72,86 +81,82 @@ public class MultipleEntryPointsSecurityConfig {
 		return new com.salesmanager.shop.store.controller.customer.facade.CustomerFacadeImpl();
 	}
 
-	
-	
+	/**
+	 * Paths that bypass the security filter chains entirely.
+	 */
+	@Bean
+	public WebSecurityCustomizer webSecurityCustomizer() {
+		return web -> web.ignoring().requestMatchers(
+				path("/"),
+				path("/error"),
+				path("/resources/**"),
+				path("/static/**"),
+				path("/services/public/**"),
+				path("/swagger-ui.html"));
+	}
+
+	/**
+	 * Global (default) authentication manager. Spring Security requires exactly one primary
+	 * {@link AuthenticationManager} when several are declared. Every filter chain below configures
+	 * its own manager explicitly, so nothing is ever authenticated through this one.
+	 */
+	@Bean
+	@Primary
+	public AuthenticationManager authenticationManager() {
+		return authentication -> {
+			throw new ProviderNotFoundException(
+					"No global authentication manager: each security filter chain has its own");
+		};
+	}
+
 	/**
 	 * shop / customer
 	 * 
 	 * @author dur9213
 	 *
 	 */
-	@Configuration
+	@Bean("customerAuthenticationManager")
+	public AuthenticationManager customerAuthenticationManager(UserDetailsService customerDetailsService,
+			PasswordEncoder passwordEncoder) {
+		return daoAuthenticationManager(customerDetailsService, passwordEncoder);
+	}
+
+	@Bean
 	@Order(1)
-	public static class CustomerConfigurationAdapter extends WebSecurityConfigurerAdapter {
-
-		@Bean("customerAuthenticationManager")
-		@Override
-		public AuthenticationManager authenticationManagerBean() throws Exception {
-			return super.authenticationManagerBean();
-		}
-
-		@Autowired
-		private UserDetailsService customerDetailsService;
-
-		public CustomerConfigurationAdapter() {
-			super();
-		}
-		
-		@Override
-		public void configure(WebSecurity web) {
-			web.ignoring().antMatchers("/");
-			web.ignoring().antMatchers("/error");
-			web.ignoring().antMatchers("/resources/**");
-			web.ignoring().antMatchers("/static/**");
-			web.ignoring().antMatchers("/services/public/**");
-		}
-
-
-		@Override
-		public void configure(AuthenticationManagerBuilder auth) throws Exception {
-			auth.userDetailsService(customerDetailsService);
-		}
-
-		@Override
-		protected void configure(HttpSecurity http) throws Exception {
-			http
-			.antMatcher("/shop/**")
-			.csrf().disable()			
-			.authorizeRequests()
-					.antMatchers("/shop/").permitAll()
-					.antMatchers("/shop/**").permitAll()
-					.antMatchers("/shop/customer/logon*").permitAll()
-					.antMatchers("/shop/customer/registration*").permitAll()
-					.antMatchers("/shop/customer/logout*").permitAll()
-					.antMatchers("/shop/customer/customLogon*").permitAll()
-					.antMatchers("/shop/customer/denied*").permitAll()
-					.antMatchers("/shop/customer/**").hasRole("AUTH_CUSTOMER")
-					.anyRequest().authenticated()
-					.and()
-					.httpBasic()
-					.authenticationEntryPoint(shopAuthenticationEntryPoint())
-					.and()
-					.logout()
+	public SecurityFilterChain shopSecurityFilterChain(HttpSecurity http,
+			@Qualifier("customerAuthenticationManager") AuthenticationManager customerAuthenticationManager)
+			throws Exception {
+		http
+			.securityMatcher(path("/shop/**"))
+			.authenticationManager(customerAuthenticationManager)
+			.csrf(csrf -> csrf.disable())
+			.authorizeHttpRequests(auth -> auth
+					.requestMatchers(path("/shop/")).permitAll()
+					.requestMatchers(path("/shop/**")).permitAll()
+					.requestMatchers(path("/shop/customer/logon*")).permitAll()
+					.requestMatchers(path("/shop/customer/registration*")).permitAll()
+					.requestMatchers(path("/shop/customer/logout*")).permitAll()
+					.requestMatchers(path("/shop/customer/customLogon*")).permitAll()
+					.requestMatchers(path("/shop/customer/denied*")).permitAll()
+					.requestMatchers(path("/shop/customer/**")).hasRole("AUTH_CUSTOMER")
+					.anyRequest().authenticated())
+			.httpBasic(basic -> basic.authenticationEntryPoint(shopAuthenticationEntryPoint()))
+			.logout(logout -> logout
 					.logoutUrl("/shop/customer/logout")
 					.logoutSuccessUrl("/shop/")
-					.invalidateHttpSession(true)
 					.deleteCookies("JSESSIONID")
-
-					.invalidateHttpSession(false)
-					.and()
-					.exceptionHandling().accessDeniedPage("/shop/");
-
-		}
-
-		@Bean
-		public AuthenticationEntryPoint shopAuthenticationEntryPoint() {
-			BasicAuthenticationEntryPoint entryPoint = new BasicAuthenticationEntryPoint();
-			entryPoint.setRealmName("shop-realm");
-			return entryPoint;
-		}
-
+					.invalidateHttpSession(false))
+			.exceptionHandling(exceptions -> exceptions.accessDeniedPage("/shop/"));
+		return http.build();
 	}
-	
+
+	@Bean
+	public AuthenticationEntryPoint shopAuthenticationEntryPoint() {
+		BasicAuthenticationEntryPoint entryPoint = new BasicAuthenticationEntryPoint();
+		entryPoint.setRealmName("shop-realm");
+		return entryPoint;
+	}
+
 	/**
 	 * services api v0
 	 * 
@@ -159,47 +164,29 @@ public class MultipleEntryPointsSecurityConfig {
 	 * @deprecated
 	 *
 	 */
-	@Configuration
+	@Bean
 	@Order(2)
-	public static class ServicesApiConfigurationAdapter extends WebSecurityConfigurerAdapter {
+	public SecurityFilterChain servicesApiSecurityFilterChain(HttpSecurity http, WebUserServices userDetailsService,
+			PasswordEncoder passwordEncoder, ServicesAuthenticationSuccessHandler servicesAuthenticationSuccessHandler)
+			throws Exception {
+		http
+			.securityMatcher(path("/services/**"))
+			.authenticationManager(daoAuthenticationManager(userDetailsService, passwordEncoder))
+			.csrf(csrf -> csrf.disable())
+			.authorizeHttpRequests(auth -> auth
+					.requestMatchers(path("/services/public/**")).permitAll()
+					.requestMatchers(path("/services/private/**")).hasRole("AUTH")
+					.anyRequest().authenticated())
+			.httpBasic(basic -> basic.authenticationEntryPoint(servicesAuthenticationEntryPoint()))
+			.formLogin(form -> form.successHandler(servicesAuthenticationSuccessHandler));
+		return http.build();
+	}
 
-		@Autowired
-		private WebUserServices userDetailsService;
-
-		@Autowired
-		private ServicesAuthenticationSuccessHandler servicesAuthenticationSuccessHandler;
-
-		public ServicesApiConfigurationAdapter() {
-			super();
-		}
-
-		@Override
-		public void configure(AuthenticationManagerBuilder auth) throws Exception {
-			auth.userDetailsService(userDetailsService);
-		}
-
-		@Override
-		protected void configure(HttpSecurity http) throws Exception {
-			http
-			.antMatcher("/services/**")
-			.csrf().disable()
-					.authorizeRequests()
-					.antMatchers("/services/public/**").permitAll()
-					.antMatchers("/services/private/**").hasRole("AUTH")
-					.anyRequest().authenticated()
-					.and().httpBasic().authenticationEntryPoint(servicesAuthenticationEntryPoint())
-					.and().formLogin()
-					.successHandler(servicesAuthenticationSuccessHandler);
-
-		}
-
-		@Bean
-		public AuthenticationEntryPoint servicesAuthenticationEntryPoint() {
-			BasicAuthenticationEntryPoint entryPoint = new BasicAuthenticationEntryPoint();
-			entryPoint.setRealmName("rest-customer-realm");
-			return entryPoint;
-		}
-
+	@Bean
+	public AuthenticationEntryPoint servicesAuthenticationEntryPoint() {
+		BasicAuthenticationEntryPoint entryPoint = new BasicAuthenticationEntryPoint();
+		entryPoint.setRealmName("rest-customer-realm");
+		return entryPoint;
 	}
 
 	/**
@@ -209,6 +196,7 @@ public class MultipleEntryPointsSecurityConfig {
 	 *
 	 */
 	/**
+	 * (disabled, kept for reference - it was written against the removed WebSecurityConfigurerAdapter)
 	@Configuration
 	@Order(3)
 	public static class AdminConfigurationAdapter extends WebSecurityConfigurerAdapter {
@@ -282,80 +270,50 @@ public class MultipleEntryPointsSecurityConfig {
 	 * @author dur9213
 	 *
 	 */
-	@Configuration
+	@Bean("jwtAdminAuthenticationManager")
+	public AuthenticationManager jwtAdminAuthenticationManager(JWTAdminServicesImpl jwtUserDetailsService,
+			PasswordEncoder passwordEncoder) {
+		// same providers (and order) as before: user details (dao) first, then the custom jwt admin provider
+		return new ProviderManager(daoAuthenticationProvider(jwtUserDetailsService, passwordEncoder),
+				jwtAdminAuthenticationProvider(jwtUserDetailsService));
+	}
+
+	@Bean
 	@Order(5)
-	public static class UserApiConfigurationAdapter extends WebSecurityConfigurerAdapter {
-
-		@Autowired
-		private AuthenticationTokenFilter authenticationTokenFilter;
-
-		@Autowired
-		JWTAdminServicesImpl jwtUserDetailsService;
-
-		@Bean("jwtAdminAuthenticationManager")
-		@Override
-		public AuthenticationManager authenticationManagerBean() throws Exception {
-			AuthenticationManager mgr = super.authenticationManagerBean();
-			return mgr;
-		}
-		
-		
-
-		public UserApiConfigurationAdapter() {
-			super();
-		}
-
-		@Override
-		public void configure(AuthenticationManagerBuilder auth) throws Exception {
-		       auth.userDetailsService(jwtUserDetailsService)
-	            .and()
-	            .authenticationProvider(authenticationProvider());
-		}
-		
-		@Override
-		public void configure(WebSecurity web) {
-			web.ignoring().antMatchers("/swagger-ui.html");
-		}
-
-		
+	public SecurityFilterChain userApiSecurityFilterChain(HttpSecurity http,
+			@Qualifier("jwtAdminAuthenticationManager") AuthenticationManager jwtAdminAuthenticationManager,
+			AuthenticationTokenFilter authenticationTokenFilter) throws Exception {
 		/**
 		 * Admin user api
 		 */
-		@Override
-		protected void configure(HttpSecurity http) throws Exception {
-			http
-					.antMatcher(API_VERSION + "/private/**")
-					.authorizeRequests()
-					.antMatchers(API_VERSION + "/private/login*").permitAll()
-					.antMatchers(API_VERSION + "/private/refresh").permitAll()
-					.antMatchers(HttpMethod.OPTIONS, API_VERSION + "/private/**").permitAll()
-					.antMatchers(API_VERSION + "/private/**").hasRole("AUTH")
-					.anyRequest().authenticated()
-					.and()
-					.httpBasic().authenticationEntryPoint(apiAdminAuthenticationEntryPoint())
-					.and()
-					.addFilterAfter(authenticationTokenFilter, BasicAuthenticationFilter.class)
-					.csrf().disable();
-
-		}
-		
-	    @Bean
-	    public AuthenticationProvider authenticationProvider() {
-	    	JWTAdminAuthenticationProvider provider = new JWTAdminAuthenticationProvider();
-	        provider.setUserDetailsService(jwtUserDetailsService);
-	        return provider;
-	    }
-
-		@Bean
-		public AuthenticationEntryPoint apiAdminAuthenticationEntryPoint() {
-			BasicAuthenticationEntryPoint entryPoint = new BasicAuthenticationEntryPoint();
-			entryPoint.setRealmName("api-admin-realm");
-			return entryPoint;
-		}
-
+		http
+			.securityMatcher(path(API_VERSION + "/private/**"))
+			.authenticationManager(jwtAdminAuthenticationManager)
+			.authorizeHttpRequests(auth -> auth
+					.requestMatchers(path(API_VERSION + "/private/login*")).permitAll()
+					.requestMatchers(path(API_VERSION + "/private/refresh")).permitAll()
+					.requestMatchers(path(HttpMethod.OPTIONS, API_VERSION + "/private/**")).permitAll()
+					.requestMatchers(path(API_VERSION + "/private/**")).hasRole("AUTH")
+					.anyRequest().authenticated())
+			.httpBasic(basic -> basic.authenticationEntryPoint(apiAdminAuthenticationEntryPoint()))
+			.addFilterAfter(authenticationTokenFilter, BasicAuthenticationFilter.class)
+			.csrf(csrf -> csrf.disable());
+		return http.build();
 	}
 
+	@Bean
+	public AuthenticationProvider jwtAdminAuthenticationProvider(UserDetailsService jwtUserDetailsService) {
+		JWTAdminAuthenticationProvider provider = new JWTAdminAuthenticationProvider();
+		provider.setUserDetailsService(jwtUserDetailsService);
+		return provider;
+	}
 
+	@Bean
+	public AuthenticationEntryPoint apiAdminAuthenticationEntryPoint() {
+		BasicAuthenticationEntryPoint entryPoint = new BasicAuthenticationEntryPoint();
+		entryPoint.setRealmName("api-admin-realm");
+		return entryPoint;
+	}
 
 	/**
 	 * customer api
@@ -363,66 +321,66 @@ public class MultipleEntryPointsSecurityConfig {
 	 * @author dur9213
 	 *
 	 */
-	@Configuration
-	@Order(6)
-	public static class CustomeApiConfigurationAdapter extends WebSecurityConfigurerAdapter {
-
-		@Autowired
-		private AuthenticationTokenFilter authenticationTokenFilter;
-
-		@Autowired
-		private UserDetailsService jwtCustomerDetailsService;
-
-		public CustomeApiConfigurationAdapter() {
-			super();
-		}
-		
-		@Bean("jwtCustomerAuthenticationManager")
-		@Override
-		public AuthenticationManager authenticationManagerBean() throws Exception {
-			return super.authenticationManagerBean();
-		}
-
-		@Override
-		public void configure(AuthenticationManagerBuilder auth) throws Exception {
-			auth.userDetailsService(jwtCustomerDetailsService);
-		}
-
-		@Override
-		protected void configure(HttpSecurity http) throws Exception {
-			http
-			
-				.antMatcher(API_VERSION + "/auth/**")
-				.authorizeRequests()
-					.antMatchers(API_VERSION + "/auth/refresh").permitAll()
-					.antMatchers(API_VERSION + "/auth/login").permitAll()
-					.antMatchers(API_VERSION + "/auth/register").permitAll()
-					.antMatchers(HttpMethod.OPTIONS, API_VERSION + "/auth/**").permitAll()
-					.antMatchers(API_VERSION + "/auth/**")
-					.hasRole("AUTH_CUSTOMER").anyRequest().authenticated()
-					.and()
-					.httpBasic()
-					.authenticationEntryPoint(apiCustomerAuthenticationEntryPoint()).and().csrf().disable()
-					.addFilterAfter(authenticationTokenFilter, BasicAuthenticationFilter.class);
-
-		}
-		
-	    @Bean
-	    public AuthenticationProvider authenticationProvider() {
-	    	JWTCustomerAuthenticationProvider provider = new JWTCustomerAuthenticationProvider();
-	        provider.setUserDetailsService(jwtCustomerDetailsService);
-	        return provider;
-	    }
-
-		@Bean
-		public AuthenticationEntryPoint apiCustomerAuthenticationEntryPoint() {
-			BasicAuthenticationEntryPoint entryPoint = new BasicAuthenticationEntryPoint();
-			entryPoint.setRealmName("api-customer-realm");
-			return entryPoint;
-		}
-
+	@Bean("jwtCustomerAuthenticationManager")
+	public AuthenticationManager jwtCustomerAuthenticationManager(UserDetailsService jwtCustomerDetailsService,
+			PasswordEncoder passwordEncoder) {
+		return daoAuthenticationManager(jwtCustomerDetailsService, passwordEncoder);
 	}
 
+	@Bean
+	@Order(6)
+	public SecurityFilterChain customerApiSecurityFilterChain(HttpSecurity http,
+			@Qualifier("jwtCustomerAuthenticationManager") AuthenticationManager jwtCustomerAuthenticationManager,
+			AuthenticationTokenFilter authenticationTokenFilter) throws Exception {
+		http
+			.securityMatcher(path(API_VERSION + "/auth/**"))
+			.authenticationManager(jwtCustomerAuthenticationManager)
+			.authorizeHttpRequests(auth -> auth
+					.requestMatchers(path(API_VERSION + "/auth/refresh")).permitAll()
+					.requestMatchers(path(API_VERSION + "/auth/login")).permitAll()
+					.requestMatchers(path(API_VERSION + "/auth/register")).permitAll()
+					.requestMatchers(path(HttpMethod.OPTIONS, API_VERSION + "/auth/**")).permitAll()
+					.requestMatchers(path(API_VERSION + "/auth/**")).hasRole("AUTH_CUSTOMER")
+					.anyRequest().authenticated())
+			.httpBasic(basic -> basic.authenticationEntryPoint(apiCustomerAuthenticationEntryPoint()))
+			.csrf(csrf -> csrf.disable())
+			.addFilterAfter(authenticationTokenFilter, BasicAuthenticationFilter.class);
+		return http.build();
+	}
 
+	@Bean
+	public AuthenticationProvider jwtCustomerAuthenticationProvider(UserDetailsService jwtCustomerDetailsService) {
+		JWTCustomerAuthenticationProvider provider = new JWTCustomerAuthenticationProvider();
+		provider.setUserDetailsService(jwtCustomerDetailsService);
+		return provider;
+	}
+
+	@Bean
+	public AuthenticationEntryPoint apiCustomerAuthenticationEntryPoint() {
+		BasicAuthenticationEntryPoint entryPoint = new BasicAuthenticationEntryPoint();
+		entryPoint.setRealmName("api-customer-realm");
+		return entryPoint;
+	}
+
+	private static DaoAuthenticationProvider daoAuthenticationProvider(UserDetailsService userDetailsService,
+			PasswordEncoder passwordEncoder) {
+		DaoAuthenticationProvider provider = new DaoAuthenticationProvider(userDetailsService);
+		provider.setPasswordEncoder(passwordEncoder);
+		return provider;
+	}
+
+	private static AuthenticationManager daoAuthenticationManager(UserDetailsService userDetailsService,
+			PasswordEncoder passwordEncoder) {
+		return new ProviderManager(daoAuthenticationProvider(userDetailsService, passwordEncoder));
+	}
+
+	/** Ant style path pattern (same matching semantics as the former antMatchers). */
+	private static RequestMatcher path(String pattern) {
+		return PathPatternRequestMatcher.withDefaults().matcher(pattern);
+	}
+
+	private static RequestMatcher path(HttpMethod method, String pattern) {
+		return PathPatternRequestMatcher.withDefaults().matcher(method, pattern);
+	}
 
 }

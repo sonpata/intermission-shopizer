@@ -1,0 +1,11 @@
+--2026-12-14 13:05:02--  https://repo.maven.apache.org/maven2/io/takari/maven-wrapper/0.4.2/maven-wrapper-0.4.2.jar
+Resolving repo.maven.apache.org (repo.maven.apache.org)... 104.18.18.12, 104.18.19.12, 104.18.18.12, ...
+Connecting to repo.maven.apache.org (repo.maven.apache.org)|104.18.18.12|:443... connected.
+HTTP request sent, awaiting response... 200 OK
+Length: 48337 (47K) [application/java-archive]
+Saving to: ‘/workspaces/intermission-shopizer/sm-shop/.mvn/wrapper/maven-wrapper.jar’
+
+     0K .......... .......... .......... .......... .......   100% 5.47M=0.008s
+
+2026-12-14 13:05:02 (5.47 MB/s) - ‘/workspaces/intermission-shopizer/sm-shop/.mvn/wrapper/maven-wrapper.jar’ saved [48337/48337]
+

@@ -2,7 +2,7 @@ package com.salesmanager.core.business.configuration;
 
 import java.util.Properties;
 
-import javax.persistence.EntityManagerFactory;
+import jakarta.persistence.EntityManagerFactory;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.jdbc.DataSourceBuilder;
@@ -105,14 +105,33 @@ public class DataConfiguration {
         hibernateProperties.setProperty("hibernate.show_sql", showSql);
         hibernateProperties.setProperty("hibernate.cache.use_second_level_cache", "true");
         hibernateProperties.setProperty("hibernate.cache.use_query_cache", "true");
-        hibernateProperties.setProperty("hibernate.cache.region.factory_class", "org.hibernate.cache.ehcache.EhCacheRegionFactory");
+        hibernateProperties.setProperty("hibernate.cache.region.factory_class", "jcache");
+        hibernateProperties.setProperty("hibernate.javax.cache.provider", "org.ehcache.jsr107.EhcacheCachingProvider");
+        hibernateProperties.setProperty("hibernate.javax.cache.uri", ehcacheConfigurationUri());
+        hibernateProperties.setProperty("hibernate.javax.cache.missing_cache_strategy", "create");
+        // column names such as VALUE are reserved words on some databases (e.g. H2 2.x): quote them
+        hibernateProperties.setProperty("hibernate.auto_quote_keyword", "true");
+        // keep the pre-upgrade behaviour: no Bean Validation on JPA persist/update
+        // (a validator implementation is now on the classpath, which would otherwise activate it)
+        hibernateProperties.setProperty("jakarta.persistence.validation.mode", "none");
         hibernateProperties.setProperty("hibernate.connection.CharSet", "utf8");
         hibernateProperties.setProperty("hibernate.connection.characterEncoding", "utf8");
         hibernateProperties.setProperty("hibernate.connection.useUnicode", "true");
-        hibernateProperties.setProperty("hibernate.id.new_generator_mappings", "false"); //unless you run on a new schema
         hibernateProperties.setProperty("hibernate.generate_statistics", "false");
         // hibernateProperties.setProperty("hibernate.globally_quoted_identifiers", "true");
         return hibernateProperties;
+    }
+
+    /**
+     * The JCache provider needs a resolvable URI (not a <code>classpath:</code> location), which
+     * also works from inside a jar.
+     */
+    private static String ehcacheConfigurationUri() {
+        try {
+            return new org.springframework.core.io.ClassPathResource("spring/ehcache.xml").getURI().toString();
+        } catch (java.io.IOException e) {
+            throw new IllegalStateException("Cannot locate spring/ehcache.xml", e);
+        }
     }
 
 	@Bean

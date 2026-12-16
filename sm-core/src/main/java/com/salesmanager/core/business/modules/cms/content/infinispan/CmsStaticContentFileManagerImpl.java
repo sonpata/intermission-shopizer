@@ -13,10 +13,10 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
 
-import javax.annotation.PostConstruct;
+import jakarta.annotation.PostConstruct;
 import org.apache.commons.io.IOUtils;
-import org.infinispan.tree.Fqn;
-import org.infinispan.tree.Node;
+import com.salesmanager.core.business.modules.cms.tree.Fqn;
+import com.salesmanager.core.business.modules.cms.tree.Node;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -117,7 +117,7 @@ public class CmsStaticContentFileManagerImpl
 
 			String nodePath = this.getNodePath(merchantStoreCode, inputStaticContentData.getFileContentType());
 
-			final Node<String, Object> merchantNode = this.getNode(nodePath);
+			final Node merchantNode = this.getNode(nodePath);
 
 			merchantNode.put(inputStaticContentData.getFileName(),
 					IOUtils.toByteArray(inputStaticContentData.getFile()));
@@ -166,7 +166,7 @@ public class CmsStaticContentFileManagerImpl
 			for (final InputContentFile inputStaticContentData : inputStaticContentDataList) {
 
 				String nodePath = this.getNodePath(merchantStoreCode, inputStaticContentData.getFileContentType());
-				final Node<String, Object> merchantNode = this.getNode(nodePath);
+				final Node merchantNode = this.getNode(nodePath);
 				merchantNode.put(inputStaticContentData.getFileName(),
 						IOUtils.toByteArray(inputStaticContentData.getFile()));
 
@@ -207,7 +207,7 @@ public class CmsStaticContentFileManagerImpl
 
 			String nodePath = this.getNodePath(merchantStoreCode, fileContentType);
 
-			final Node<String, Object> merchantNode = this.getNode(nodePath);
+			final Node merchantNode = this.getNode(nodePath);
 
 			final byte[] fileBytes = (byte[]) merchantNode.get(contentFileName);
 
@@ -246,7 +246,7 @@ public class CmsStaticContentFileManagerImpl
 			FileNameMap fileNameMap = URLConnection.getFileNameMap();
 			String nodePath = this.getNodePath(merchantStoreCode, staticContentType);
 
-			final Node<String, Object> merchantNode = this.getNode(nodePath);
+			final Node merchantNode = this.getNode(nodePath);
 
 			for (String key : merchantNode.getKeys()) {
 
@@ -288,7 +288,7 @@ public class CmsStaticContentFileManagerImpl
 		try {
 
 			String nodePath = this.getNodePath(merchantStoreCode, staticContentType);
-			final Node<String, Object> merchantNode = this.getNode(nodePath);
+			final Node merchantNode = this.getNode(nodePath);
 
 			merchantNode.remove(fileName);
 
@@ -326,14 +326,14 @@ public class CmsStaticContentFileManagerImpl
 	}
 
 	@SuppressWarnings({ "unchecked" })
-	private Node<String, Object> getNode(final String node) {
+	private Node getNode(final String node) {
 		LOGGER.debug("Fetching node for store {} from Infinispan", node);
 		final StringBuilder merchantPath = new StringBuilder();
 		merchantPath.append(getRootName()).append(node);
 
 		Fqn contentFilesFqn = Fqn.fromString(merchantPath.toString());
 
-		Node<String, Object> nd = cacheManager.getTreeCache().getRoot().getChild(contentFilesFqn);
+		Node nd = cacheManager.getTreeCache().getRoot().getChild(contentFilesFqn);
 
 		if (nd == null) {
 
@@ -401,7 +401,7 @@ public class CmsStaticContentFileManagerImpl
 		try {
 
 			String nodePath = this.getNodePath(merchantStoreCode, staticContentType);
-			final Node<String, Object> objectNode = this.getNode(nodePath);
+			final Node objectNode = this.getNode(nodePath);
 
 			if (objectNode.getKeys().isEmpty()) {
 				LOGGER.warn("Unable to find content attribute for given merchant");
@@ -441,7 +441,7 @@ public class CmsStaticContentFileManagerImpl
 		
 		Fqn folderFqn = Fqn.fromString(appender.toString());
 
-		Node<String, Object> nd = cacheManager.getTreeCache().getRoot().getChild(folderFqn);
+		Node nd = cacheManager.getTreeCache().getRoot().getChild(folderFqn);
 
 		if (nd == null) {
 

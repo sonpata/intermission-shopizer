@@ -14,7 +14,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
-import javax.annotation.PostConstruct;
+import jakarta.annotation.PostConstruct;
 import org.apache.commons.lang3.StringUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -139,7 +139,7 @@ public class CmsStaticContentFileManagerImpl implements ContentAssetsManager {
 			// String nodePath = this.getNodePath(merchantStoreCode,
 			// inputStaticContentData.getFileContentType());
 
-			// final Node<String, Object> merchantNode = this.getNode(nodePath);
+			// final Node merchantNode = this.getNode(nodePath);
 
 			// merchantNode.put(inputStaticContentData.getFileName(),
 			// IOUtils.toByteArray(
@@ -217,7 +217,7 @@ public class CmsStaticContentFileManagerImpl implements ContentAssetsManager {
 				// String nodePath = this.getNodePath(merchantStoreCode,
 				// inputStaticContentData.getFileContentType());
 
-				// final Node<String, Object> merchantNode =
+				// final Node merchantNode =
 				// this.getNode(nodePath);
 				// merchantNode.put(inputStaticContentData.getFileName(),
 				// IOUtils.toByteArray(

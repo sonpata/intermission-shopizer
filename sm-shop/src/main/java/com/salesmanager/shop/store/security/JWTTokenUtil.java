@@ -1,11 +1,17 @@
 package com.salesmanager.shop.store.security;
 
 import java.io.Serializable;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.util.Calendar;
 import java.util.Date;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.Function;
+
+import javax.crypto.SecretKey;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.core.userdetails.UserDetails;
@@ -16,7 +22,7 @@ import com.salesmanager.shop.utils.DateUtil;
 
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;
-import io.jsonwebtoken.SignatureAlgorithm;
+import io.jsonwebtoken.security.Keys;
 
 /**
  * Used for managing token based authentication for customer and user
@@ -53,6 +59,30 @@ public class JWTTokenUtil implements Serializable {
 	    @Value("${jwt.expiration}")
 	    private Long expiration;
 
+	    private transient volatile SecretKey signingKey;
+
+	    /**
+	     * HS512 signing key derived from the configured secret.
+	     *
+	     * <p>jjwt 0.12 refuses keys shorter than the hash size (512 bits for HS512), while the secret
+	     * of the default configuration is much shorter. The key is therefore the SHA-512 digest of the
+	     * secret. Use a long random jwt.secret in production: the digest does not add entropy.
+	     */
+	    private SecretKey getSigningKey() {
+	        SecretKey key = signingKey;
+	        if (key == null) {
+	            try {
+	                byte[] digest = MessageDigest.getInstance("SHA-512")
+	                        .digest(secret.getBytes(StandardCharsets.UTF_8));
+	                key = Keys.hmacShaKeyFor(digest);
+	            } catch (NoSuchAlgorithmException e) {
+	                throw new IllegalStateException("SHA-512 is not available", e);
+	            }
+	            signingKey = key;
+	        }
+	        return key;
+	    }
+
 	    public String getUsernameFromToken(String token) {
 	        return getClaimFromToken(token, Claims::getSubject);
 	    }
@@ -66,7 +96,10 @@ public class JWTTokenUtil implements Serializable {
 	    }
 
 	    public String getAudienceFromToken(String token) {
-	        return getClaimFromToken(token, Claims::getAudience);
+	        return getClaimFromToken(token, claims -> {
+	            Set<String> audience = claims.getAudience();
+	            return (audience == null || audience.isEmpty()) ? null : audience.iterator().next();
+	        });
 	    }
 
 	    public <T> T getClaimFromToken(String token, Function<Claims, T> claimsResolver) {
@@ -76,9 +109,10 @@ public class JWTTokenUtil implements Serializable {
 
 	    private Claims getAllClaimsFromToken(String token) {
 	        return Jwts.parser()
-	                .setSigningKey(secret)
-	                .parseClaimsJws(token)
-	                .getBody();
+	                .verifyWith(getSigningKey())
+	                .build()
+	                .parseSignedClaims(token)
+	                .getPayload();
 	    }
 
 	    private Boolean isTokenExpired(String token) {
@@ -128,12 +162,12 @@ public class JWTTokenUtil implements Serializable {
 	        System.out.println("doGenerateToken " + createdDate);
 
 	        return Jwts.builder()
-	                .setClaims(claims)
-	                .setSubject(subject)
-	                .setAudience(audience)
-	                .setIssuedAt(createdDate)
-	                .setExpiration(expirationDate)
-	                .signWith(SignatureAlgorithm.HS512, secret)
+	                .claims(claims)
+	                .subject(subject)
+	                .audience().add(audience).and()
+	                .issuedAt(createdDate)
+	                .expiration(expirationDate)
+	                .signWith(getSigningKey(), Jwts.SIG.HS512)
 	                .compact();
 	    }
 	    
@@ -161,12 +195,13 @@ public class JWTTokenUtil implements Serializable {
 	        final Date expirationDate = calculateExpirationDate(createdDate);
 
 	        final Claims claims = getAllClaimsFromToken(token);
-	        claims.setIssuedAt(createdDate);
-	        claims.setExpiration(expirationDate);
 
+	        // Claims are immutable in jjwt 0.12: copy them and override issued-at / expiration
 	        return Jwts.builder()
-	                .setClaims(claims)
-	                .signWith(SignatureAlgorithm.HS512, secret)
+	                .claims(claims)
+	                .issuedAt(createdDate)
+	                .expiration(expirationDate)
+	                .signWith(getSigningKey(), Jwts.SIG.HS512)
 	                .compact();
 	    }
 

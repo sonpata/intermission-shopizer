@@ -1,0 +1,4 @@
+# The Shopizer libraries below still register their auto-configuration in META-INF/spring.factories
+# (EnableAutoConfiguration key), which Spring Boot 3 no longer reads. Register them here instead.
+com.shopizer.modules.shipping.canadapost.autoconfigure.CanadaPostAutoConfiguration
+com.shopizer.search.autoconfigure.SearchAutoConfiguration
