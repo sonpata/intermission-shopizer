@@ -22,7 +22,7 @@
 	<!-- 
 	********************
 	Content management
-	config.cms.method=default | http | aws
+	config.cms.method=default | httpd | azure | gcp
 	********************
 	 -->  
 	
@@ -137,27 +137,26 @@
 				</beans:property>
 	</beans:bean>
 
-	<!-- AWS-->
-	<beans:bean id="awsProductAssetsManager"
-				class="com.salesmanager.core.business.modules.cms.product.aws.S3ProductContentFileManager" factory-method="getInstance" >
-				<!-- internal implementation -->
- 				<beans:property name="cmsManager">
-						<beans:ref bean="awsAssetsManager" />
-				</beans:property>
+	<!-- Azure Blob Storage -->
+	<beans:bean id="azureProductAssetsManager"
+				class="com.salesmanager.core.business.modules.cms.product.azure.AzureProductContentFileManager">
+		<beans:property name="cmsManager">
+			<beans:ref bean="azureAssetsManager" />
+		</beans:property>
 	</beans:bean>
-	
-	 <beans:bean id="awsContentAssetsManager"
-				class="com.salesmanager.core.business.modules.cms.content.aws.S3StaticContentAssetsManagerImpl" factory-method="getInstance" >
- 				<beans:property name="cmsManager">
-						<beans:ref bean="awsAssetsManager" />
-				</beans:property>
+
+	<beans:bean id="azureContentAssetsManager"
+				class="com.salesmanager.core.business.modules.cms.content.azure.AzureStaticContentAssetsManagerImpl">
+		<beans:property name="cmsManager">
+			<beans:ref bean="azureAssetsManager" />
+		</beans:property>
 	</beans:bean>
-	
-	<beans:bean id="awsDownloadsManager"
-				class="com.salesmanager.core.business.modules.cms.content.aws.S3StaticContentAssetsManagerImpl" factory-method="getInstance" >
- 				<beans:property name="cmsManager">
-						<beans:ref bean="awsAssetsManager" />
-				</beans:property>
+
+	<beans:bean id="azureDownloadsManager"
+				class="com.salesmanager.core.business.modules.cms.content.azure.AzureStaticContentAssetsManagerImpl">
+		<beans:property name="cmsManager">
+			<beans:ref bean="azureAssetsManager" />
+		</beans:property>
 	</beans:bean>
 
 	<!--  end of CMS implementation for static content data -->
@@ -195,11 +194,12 @@
 		<beans:constructor-arg value="${config.cms.http.path.location}"/><!-- where files are copied on disk -->
 	</beans:bean>
 
-    <!-- aws -->
-	<beans:bean id="awsAssetsManager" 
-		class="com.salesmanager.core.business.modules.cms.impl.S3CacheManagerImpl">
-		<beans:constructor-arg value="${config.cms.aws.bucket}"/>
-		<beans:constructor-arg value="${config.cms.aws.region}"/>
+    <!-- azure -->
+	<beans:bean id="azureAssetsManager"
+		class="com.salesmanager.core.business.modules.cms.impl.AzureBlobCacheManagerImpl">
+		<beans:constructor-arg value="${config.cms.azure.container:}"/>
+		<beans:constructor-arg value="${config.cms.azure.endpoint:}"/>
+		<beans:constructor-arg value="${config.cms.azure.connectionString:}"/>
 	</beans:bean>
 
 	
