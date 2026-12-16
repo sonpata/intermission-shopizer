@@ -19,6 +19,8 @@
       "jdkDistro": "ms"
     },
     "ghcr.io/devcontainers/features/node:1": {},
+    // For the templates in infra
+    "ghcr.io/devcontainers/features/azure-cli:1": { "installBicep": true },
     "ghcr.io/anthropics/devcontainer-features/claude-code:1": {}
   },
 
@@ -47,6 +49,7 @@
       "extensions": [
         "vscjava.vscode-java-pack",
         "vmware.vscode-boot-dev-pack",
+        "ms-azuretools.vscode-bicep",
         "anthropic.claude-code"
       ]
     }

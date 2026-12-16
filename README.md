@@ -192,6 +192,62 @@ Without a connection string, Shopizer signs in on the endpoint with a managed id
 - **Email:** connect a verified domain to the Azure resource and add the email address of each store as a sender
   address (MailFrom).
 
+### Running on Azure
+
+`infra/main.bicep` creates all resources. The application signs in to the database, storage, email, Key Vault and
+container registry with a managed identity, there are no passwords or connection strings for them.
+
+| Resource | Notes |
+|----------|-------|
+| Azure Database for MySQL 8.4 | Only Microsoft Entra login, only reachable through a private endpoint |
+| Storage account | The container is public for reading single files, see [Moving from AWS to Azure](#moving-from-aws-to-azure) |
+| Communication Services Email | With a domain from Azure, and optionally your own |
+| Key Vault | `SHOPIZER_SECRET_KEY`, `JWT_SECRET` and the first admin password |
+| Container Apps, Container Registry, Log Analytics, virtual network | Runs one instance, the caches are not shared between instances |
+
+There is no OpenSearch: with the Spring profile `azure`, products are not indexed and the search finds nothing.
+
+#### First deployment
+
+Needs the Azure CLI with Bicep, the MySQL client (not the one of MariaDB) and the role "Owner" on the resource group,
+because the templates assign roles.
+
+	$ ./backend install
+	$ az login
+	$ az group create --name <group> --location <region>
+	$ ADMIN_IP_ADDRESS=<your public IPv4 address> ./infra/deploy.sh <group> <image-tag>
+
+The script creates the resources and secrets, creates the database user, builds the image and starts the application.
+You become the administrator of the database. To use a group instead, set `DATABASE_ADMIN_OBJECT_ID` and
+`DATABASE_ADMIN_NAME`.
+
+- **Entra lookups by the database:** Microsoft requires that the identity `id-shopizer-mysql` gets the Graph permissions
+  `User.Read.All`, `GroupMember.Read.All` and `Application.Read.All`, or the role "Directory Readers". A Privileged Role
+  Administrator has to
+  [grant them](https://learn.microsoft.com/azure/mysql/flexible-server/how-to-azure-ad), Bicep does not. If the script
+  fails at the database user, grant them and run it again.
+- **Email:** set the email address of each store to the sender address that the script prints. For your own domain, set
+  `emailDomain` and `emailSenders` in `infra/main.bicepparam`, create the DNS records from the output
+  `emailDomainVerificationRecords`, verify the domain in the portal, and deploy again with `emailDomainVerified = true`.
+- **New version:** run the script again with a new image tag.
+- **Existing MySQL database:** set `SHOPIZER_SECRET_KEY` to the key it was used with. Run the steps of `deploy.sh` one by
+  one, and import a dump into the database `salesmanager` after step 2, before the application starts for the first time.
+
+#### Changing the templates
+
+	$ ./infra/validate.sh            # format, linter, compiler and snapshots, without an Azure account
+	$ ./infra/validate.sh --update   # accept intended changes, review the diff of infra/tests/*.snapshot.json
+	$ ./infra/validate.sh <group>    # additionally Azure's own validation and a preview of the changes
+
+CircleCI runs the first one. The last one needs the variables `DATABASE_ADMIN_OBJECT_ID` and `DATABASE_ADMIN_NAME`, and
+`CONTAINER_IMAGE` to include the application.
+
+#### Passwordless database login without the templates
+
+Set `SPRING_PROFILES_ACTIVE=azure`, `MYSQL_HOST`, `MYSQL_DATABASE`, `MYSQL_USER`, `AZURE_CLIENT_ID` (of the managed
+identity), `AZURE_STORAGE_ENDPOINT`, `AZURE_STORAGE_CONTAINER`, `AZURE_COMMUNICATION_ENDPOINT` and the required
+[secrets](#secrets). `infra/create-db-user.sh` creates the database user.
+
 2. Shopizer admin
 
 Form compiling and running Shopizer admin consult the repo README file

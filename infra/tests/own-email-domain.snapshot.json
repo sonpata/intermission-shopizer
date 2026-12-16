@@ -1,0 +1,476 @@
+{
+  "predictedResources": [
+    {
+      "id": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/test/providers/Microsoft.ManagedIdentity/userAssignedIdentities/id-shopizer-app",
+      "type": "Microsoft.ManagedIdentity/userAssignedIdentities",
+      "name": "id-shopizer-app",
+      "apiVersion": "2024-11-30",
+      "location": "westeurope"
+    },
+    {
+      "id": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/test/providers/Microsoft.Network/privateDnsZones/privatelink.mysql.database.azure.com",
+      "type": "Microsoft.Network/privateDnsZones",
+      "name": "privatelink.mysql.database.azure.com",
+      "apiVersion": "2024-06-01",
+      "location": "global"
+    },
+    {
+      "id": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/test/providers/Microsoft.Network/virtualNetworks/vnet-shopizer",
+      "type": "Microsoft.Network/virtualNetworks",
+      "name": "vnet-shopizer",
+      "apiVersion": "2026-01-01",
+      "location": "westeurope",
+      "properties": {
+        "addressSpace": {
+          "addressPrefixes": [
+            "10.20.0.0/22"
+          ]
+        },
+        "subnets": [
+          {
+            "name": "snet-apps",
+            "properties": {
+              "addressPrefix": "10.20.0.0/23",
+              "delegations": [
+                {
+                  "name": "container-apps",
+                  "properties": {
+                    "serviceName": "Microsoft.App/environments"
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "name": "snet-private-endpoints",
+            "properties": {
+              "addressPrefix": "10.20.2.0/27"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/test/providers/Microsoft.Network/privateDnsZones/privatelink.mysql.database.azure.com/virtualNetworkLinks/vnet-shopizer",
+      "type": "Microsoft.Network/privateDnsZones/virtualNetworkLinks",
+      "name": "privatelink.mysql.database.azure.com/vnet-shopizer",
+      "apiVersion": "2024-06-01",
+      "location": "global",
+      "properties": {
+        "registrationEnabled": false,
+        "virtualNetwork": {
+          "id": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/test/providers/Microsoft.Network/virtualNetworks/vnet-shopizer"
+        }
+      }
+    },
+    {
+      "id": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/test/providers/Microsoft.ManagedIdentity/userAssignedIdentities/id-shopizer-mysql",
+      "type": "Microsoft.ManagedIdentity/userAssignedIdentities",
+      "name": "id-shopizer-mysql",
+      "apiVersion": "2024-11-30",
+      "location": "westeurope"
+    },
+    {
+      "id": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/test/providers/Microsoft.DBforMySQL/flexibleServers/mysql-shopizer-fj4q5gxpv6iug",
+      "type": "Microsoft.DBforMySQL/flexibleServers",
+      "name": "mysql-shopizer-fj4q5gxpv6iug",
+      "apiVersion": "2024-12-30",
+      "location": "westeurope",
+      "sku": {
+        "name": "Standard_D2ads_v5",
+        "tier": "GeneralPurpose"
+      },
+      "identity": {
+        "type": "UserAssigned",
+        "userAssignedIdentities": {
+          "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/test/providers/Microsoft.ManagedIdentity/userAssignedIdentities/id-shopizer-mysql": {}
+        }
+      },
+      "properties": {
+        "createMode": "Default",
+        "version": "8.4",
+        "administratorLogin": "unused",
+        "administratorLoginPassword": "[format('A!{0}', newGuid())]",
+        "storage": {
+          "storageSizeGB": 32,
+          "autoGrow": "Enabled"
+        },
+        "backup": {
+          "backupRetentionDays": 14,
+          "geoRedundantBackup": "Disabled"
+        },
+        "highAvailability": {
+          "mode": "ZoneRedundant"
+        },
+        "network": {
+          "publicNetworkAccess": "Disabled"
+        }
+      }
+    },
+    {
+      "id": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/test/providers/Microsoft.DBforMySQL/flexibleServers/mysql-shopizer-fj4q5gxpv6iug/administrators/ActiveDirectory",
+      "type": "Microsoft.DBforMySQL/flexibleServers/administrators",
+      "name": "mysql-shopizer-fj4q5gxpv6iug/ActiveDirectory",
+      "apiVersion": "2024-12-30",
+      "properties": {
+        "administratorType": "ActiveDirectory",
+        "identityResourceId": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/test/providers/Microsoft.ManagedIdentity/userAssignedIdentities/id-shopizer-mysql",
+        "login": "admin@example.com",
+        "sid": "11111111-1111-1111-1111-111111111111",
+        "tenantId": "00000000-0000-0000-0000-000000000000"
+      }
+    },
+    {
+      "id": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/test/providers/Microsoft.DBforMySQL/flexibleServers/mysql-shopizer-fj4q5gxpv6iug/configurations/aad_auth_only",
+      "type": "Microsoft.DBforMySQL/flexibleServers/configurations",
+      "name": "mysql-shopizer-fj4q5gxpv6iug/aad_auth_only",
+      "apiVersion": "2024-12-30",
+      "properties": {
+        "value": "ON",
+        "source": "user-override"
+      }
+    },
+    {
+      "id": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/test/providers/Microsoft.DBforMySQL/flexibleServers/mysql-shopizer-fj4q5gxpv6iug/configurations/require_secure_transport",
+      "type": "Microsoft.DBforMySQL/flexibleServers/configurations",
+      "name": "mysql-shopizer-fj4q5gxpv6iug/require_secure_transport",
+      "apiVersion": "2024-12-30",
+      "properties": {
+        "value": "ON",
+        "source": "user-override"
+      }
+    },
+    {
+      "id": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/test/providers/Microsoft.DBforMySQL/flexibleServers/mysql-shopizer-fj4q5gxpv6iug/databases/salesmanager",
+      "type": "Microsoft.DBforMySQL/flexibleServers/databases",
+      "name": "mysql-shopizer-fj4q5gxpv6iug/salesmanager",
+      "apiVersion": "2024-12-30",
+      "properties": {
+        "charset": "utf8mb4",
+        "collation": "utf8mb4_0900_ai_ci"
+      }
+    },
+    {
+      "id": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/test/providers/Microsoft.Network/privateEndpoints/pe-mysql-shopizer-fj4q5gxpv6iug",
+      "type": "Microsoft.Network/privateEndpoints",
+      "name": "pe-mysql-shopizer-fj4q5gxpv6iug",
+      "apiVersion": "2026-01-01",
+      "location": "westeurope",
+      "properties": {
+        "subnet": {
+          "id": "[reference(resourceId('00000000-0000-0000-0000-000000000000', 'test', 'Microsoft.Resources/deployments', format('network-{0}', uniqueString('network', format('database-{0}', uniqueString('database', deployment().name))))), '2025-04-01').outputs.privateEndpointSubnetId.value]"
+        },
+        "privateLinkServiceConnections": [
+          {
+            "name": "mysql",
+            "properties": {
+              "privateLinkServiceId": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/test/providers/Microsoft.DBforMySQL/flexibleServers/mysql-shopizer-fj4q5gxpv6iug",
+              "groupIds": [
+                "mysqlServer"
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/test/providers/Microsoft.Network/privateEndpoints/pe-mysql-shopizer-fj4q5gxpv6iug/privateDnsZoneGroups/default",
+      "type": "Microsoft.Network/privateEndpoints/privateDnsZoneGroups",
+      "name": "pe-mysql-shopizer-fj4q5gxpv6iug/default",
+      "apiVersion": "2026-01-01",
+      "properties": {
+        "privateDnsZoneConfigs": [
+          {
+            "name": "mysql",
+            "properties": {
+              "privateDnsZoneId": "[reference(resourceId('00000000-0000-0000-0000-000000000000', 'test', 'Microsoft.Resources/deployments', format('network-{0}', uniqueString('network', format('database-{0}', uniqueString('database', deployment().name))))), '2025-04-01').outputs.mysqlPrivateDnsZoneId.value]"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/test/providers/Microsoft.Storage/storageAccounts/stshopizerfj4q5gxpv6iug",
+      "type": "Microsoft.Storage/storageAccounts",
+      "name": "stshopizerfj4q5gxpv6iug",
+      "apiVersion": "2026-04-01",
+      "location": "westeurope",
+      "sku": {
+        "name": "Standard_LRS"
+      },
+      "kind": "StorageV2",
+      "properties": {
+        "accessTier": "Hot",
+        "minimumTlsVersion": "TLS1_2",
+        "supportsHttpsTrafficOnly": true,
+        "allowSharedKeyAccess": false,
+        "allowBlobPublicAccess": true,
+        "publicNetworkAccess": "Enabled"
+      }
+    },
+    {
+      "id": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/test/providers/Microsoft.Storage/storageAccounts/stshopizerfj4q5gxpv6iug/blobServices/default",
+      "type": "Microsoft.Storage/storageAccounts/blobServices",
+      "name": "stshopizerfj4q5gxpv6iug/default",
+      "apiVersion": "2026-04-01",
+      "properties": {
+        "deleteRetentionPolicy": {
+          "enabled": true,
+          "days": 14
+        },
+        "containerDeleteRetentionPolicy": {
+          "enabled": true,
+          "days": 14
+        }
+      }
+    },
+    {
+      "id": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/test/providers/Microsoft.Storage/storageAccounts/stshopizerfj4q5gxpv6iug/blobServices/default/containers/shopizer",
+      "type": "Microsoft.Storage/storageAccounts/blobServices/containers",
+      "name": "stshopizerfj4q5gxpv6iug/default/shopizer",
+      "apiVersion": "2026-04-01",
+      "properties": {
+        "publicAccess": "Blob"
+      }
+    },
+    {
+      "id": "[extensionResourceId('/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/test/providers/Microsoft.Storage/storageAccounts/stshopizerfj4q5gxpv6iug/blobServices/default/containers/shopizer', 'Microsoft.Authorization/roleAssignments', guid('/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/test/providers/Microsoft.Storage/storageAccounts/stshopizerfj4q5gxpv6iug/blobServices/default/containers/shopizer', reference('/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/test/providers/Microsoft.ManagedIdentity/userAssignedIdentities/id-shopizer-app', '2024-11-30').principalId, '/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.Authorization/roleDefinitions/ba92f5b4-2d11-453d-a403-e96b0029c9fe'))]",
+      "type": "Microsoft.Authorization/roleAssignments",
+      "name": "[guid('/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/test/providers/Microsoft.Storage/storageAccounts/stshopizerfj4q5gxpv6iug/blobServices/default/containers/shopizer', reference('/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/test/providers/Microsoft.ManagedIdentity/userAssignedIdentities/id-shopizer-app', '2024-11-30').principalId, '/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.Authorization/roleDefinitions/ba92f5b4-2d11-453d-a403-e96b0029c9fe')]",
+      "apiVersion": "2022-04-01",
+      "properties": {
+        "principalId": "[reference('/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/test/providers/Microsoft.ManagedIdentity/userAssignedIdentities/id-shopizer-app', '2024-11-30').principalId]",
+        "principalType": "ServicePrincipal",
+        "roleDefinitionId": "/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.Authorization/roleDefinitions/ba92f5b4-2d11-453d-a403-e96b0029c9fe"
+      }
+    },
+    {
+      "id": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/test/providers/Microsoft.Communication/emailServices/email-shopizer-fj4q5gxpv6iug",
+      "type": "Microsoft.Communication/emailServices",
+      "name": "email-shopizer-fj4q5gxpv6iug",
+      "apiVersion": "2025-09-01",
+      "location": "global",
+      "properties": {
+        "dataLocation": "Europe"
+      }
+    },
+    {
+      "id": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/test/providers/Microsoft.Communication/emailServices/email-shopizer-fj4q5gxpv6iug/domains/shop.example.com",
+      "type": "Microsoft.Communication/emailServices/domains",
+      "name": "email-shopizer-fj4q5gxpv6iug/shop.example.com",
+      "apiVersion": "2025-09-01",
+      "location": "global",
+      "properties": {
+        "domainManagement": "CustomerManaged",
+        "userEngagementTracking": "Disabled"
+      }
+    },
+    {
+      "id": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/test/providers/Microsoft.Communication/emailServices/email-shopizer-fj4q5gxpv6iug/domains/shop.example.com/senderUsernames/contact",
+      "type": "Microsoft.Communication/emailServices/domains/senderUsernames",
+      "name": "email-shopizer-fj4q5gxpv6iug/shop.example.com/contact",
+      "apiVersion": "2025-09-01",
+      "properties": {
+        "username": "contact",
+        "displayName": "contact"
+      }
+    },
+    {
+      "id": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/test/providers/Microsoft.Communication/emailServices/email-shopizer-fj4q5gxpv6iug/domains/shop.example.com/senderUsernames/orders",
+      "type": "Microsoft.Communication/emailServices/domains/senderUsernames",
+      "name": "email-shopizer-fj4q5gxpv6iug/shop.example.com/orders",
+      "apiVersion": "2025-09-01",
+      "properties": {
+        "username": "orders",
+        "displayName": "orders"
+      }
+    },
+    {
+      "id": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/test/providers/Microsoft.Communication/emailServices/email-shopizer-fj4q5gxpv6iug/domains/AzureManagedDomain",
+      "type": "Microsoft.Communication/emailServices/domains",
+      "name": "email-shopizer-fj4q5gxpv6iug/AzureManagedDomain",
+      "apiVersion": "2025-09-01",
+      "location": "global",
+      "properties": {
+        "domainManagement": "AzureManaged",
+        "userEngagementTracking": "Disabled"
+      }
+    },
+    {
+      "id": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/test/providers/Microsoft.Communication/communicationServices/acs-shopizer-fj4q5gxpv6iug",
+      "type": "Microsoft.Communication/communicationServices",
+      "name": "acs-shopizer-fj4q5gxpv6iug",
+      "apiVersion": "2025-09-01",
+      "location": "global",
+      "properties": {
+        "dataLocation": "Europe",
+        "linkedDomains": [
+          "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/test/providers/Microsoft.Communication/emailServices/email-shopizer-fj4q5gxpv6iug/domains/AzureManagedDomain",
+          "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/test/providers/Microsoft.Communication/emailServices/email-shopizer-fj4q5gxpv6iug/domains/shop.example.com"
+        ]
+      }
+    },
+    {
+      "id": "[extensionResourceId('/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/test/providers/Microsoft.Communication/communicationServices/acs-shopizer-fj4q5gxpv6iug', 'Microsoft.Authorization/roleAssignments', guid('/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/test/providers/Microsoft.Communication/communicationServices/acs-shopizer-fj4q5gxpv6iug', reference('/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/test/providers/Microsoft.ManagedIdentity/userAssignedIdentities/id-shopizer-app', '2024-11-30').principalId, '/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.Authorization/roleDefinitions/09976791-48a7-449e-bb21-39d1a415f350'))]",
+      "type": "Microsoft.Authorization/roleAssignments",
+      "name": "[guid('/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/test/providers/Microsoft.Communication/communicationServices/acs-shopizer-fj4q5gxpv6iug', reference('/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/test/providers/Microsoft.ManagedIdentity/userAssignedIdentities/id-shopizer-app', '2024-11-30').principalId, '/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.Authorization/roleDefinitions/09976791-48a7-449e-bb21-39d1a415f350')]",
+      "apiVersion": "2022-04-01",
+      "properties": {
+        "principalId": "[reference('/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/test/providers/Microsoft.ManagedIdentity/userAssignedIdentities/id-shopizer-app', '2024-11-30').principalId]",
+        "principalType": "ServicePrincipal",
+        "roleDefinitionId": "/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.Authorization/roleDefinitions/09976791-48a7-449e-bb21-39d1a415f350"
+      }
+    },
+    {
+      "id": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/test/providers/Microsoft.KeyVault/vaults/kv-shopizer-fj4q5gxpv6iu",
+      "type": "Microsoft.KeyVault/vaults",
+      "name": "kv-shopizer-fj4q5gxpv6iu",
+      "apiVersion": "2025-05-01",
+      "location": "westeurope",
+      "properties": {
+        "tenantId": "00000000-0000-0000-0000-000000000000",
+        "sku": {
+          "family": "A",
+          "name": "standard"
+        },
+        "enableRbacAuthorization": true,
+        "enableSoftDelete": true,
+        "softDeleteRetentionInDays": 90,
+        "enablePurgeProtection": true
+      }
+    },
+    {
+      "id": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/test/providers/Microsoft.KeyVault/vaults/kv-shopizer-fj4q5gxpv6iu/secrets/shopizer-secret-key",
+      "type": "Microsoft.KeyVault/vaults/secrets",
+      "condition": "[not(empty(parameters('shopizerSecretKey')))]",
+      "name": "kv-shopizer-fj4q5gxpv6iu/shopizer-secret-key",
+      "apiVersion": "2025-05-01",
+      "properties": {
+        "value": "[parameters('shopizerSecretKey')]"
+      }
+    },
+    {
+      "id": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/test/providers/Microsoft.KeyVault/vaults/kv-shopizer-fj4q5gxpv6iu/secrets/jwt-secret",
+      "type": "Microsoft.KeyVault/vaults/secrets",
+      "condition": "[not(empty(parameters('jwtSecret')))]",
+      "name": "kv-shopizer-fj4q5gxpv6iu/jwt-secret",
+      "apiVersion": "2025-05-01",
+      "properties": {
+        "value": "[parameters('jwtSecret')]"
+      }
+    },
+    {
+      "id": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/test/providers/Microsoft.KeyVault/vaults/kv-shopizer-fj4q5gxpv6iu/secrets/shopizer-admin-password",
+      "type": "Microsoft.KeyVault/vaults/secrets",
+      "condition": "[not(empty(parameters('shopizerAdminPassword')))]",
+      "name": "kv-shopizer-fj4q5gxpv6iu/shopizer-admin-password",
+      "apiVersion": "2025-05-01",
+      "properties": {
+        "value": "[parameters('shopizerAdminPassword')]"
+      }
+    },
+    {
+      "id": "[extensionResourceId('/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/test/providers/Microsoft.KeyVault/vaults/kv-shopizer-fj4q5gxpv6iu', 'Microsoft.Authorization/roleAssignments', guid('/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/test/providers/Microsoft.KeyVault/vaults/kv-shopizer-fj4q5gxpv6iu', reference('/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/test/providers/Microsoft.ManagedIdentity/userAssignedIdentities/id-shopizer-app', '2024-11-30').principalId, '/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.Authorization/roleDefinitions/4633458b-17de-408a-b874-0445c86b69e6'))]",
+      "type": "Microsoft.Authorization/roleAssignments",
+      "name": "[guid('/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/test/providers/Microsoft.KeyVault/vaults/kv-shopizer-fj4q5gxpv6iu', reference('/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/test/providers/Microsoft.ManagedIdentity/userAssignedIdentities/id-shopizer-app', '2024-11-30').principalId, '/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.Authorization/roleDefinitions/4633458b-17de-408a-b874-0445c86b69e6')]",
+      "apiVersion": "2022-04-01",
+      "properties": {
+        "principalId": "[reference('/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/test/providers/Microsoft.ManagedIdentity/userAssignedIdentities/id-shopizer-app', '2024-11-30').principalId]",
+        "principalType": "ServicePrincipal",
+        "roleDefinitionId": "/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.Authorization/roleDefinitions/4633458b-17de-408a-b874-0445c86b69e6"
+      }
+    },
+    {
+      "id": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/test/providers/Microsoft.ContainerRegistry/registries/crshopizerfj4q5gxpv6iug",
+      "type": "Microsoft.ContainerRegistry/registries",
+      "name": "crshopizerfj4q5gxpv6iug",
+      "apiVersion": "2025-11-01",
+      "location": "westeurope",
+      "sku": {
+        "name": "Basic"
+      },
+      "properties": {
+        "adminUserEnabled": false,
+        "anonymousPullEnabled": false
+      }
+    },
+    {
+      "id": "[extensionResourceId('/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/test/providers/Microsoft.ContainerRegistry/registries/crshopizerfj4q5gxpv6iug', 'Microsoft.Authorization/roleAssignments', guid('/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/test/providers/Microsoft.ContainerRegistry/registries/crshopizerfj4q5gxpv6iug', reference('/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/test/providers/Microsoft.ManagedIdentity/userAssignedIdentities/id-shopizer-app', '2024-11-30').principalId, '/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.Authorization/roleDefinitions/7f951dda-4ed3-4680-a7ca-43fe172d538d'))]",
+      "type": "Microsoft.Authorization/roleAssignments",
+      "name": "[guid('/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/test/providers/Microsoft.ContainerRegistry/registries/crshopizerfj4q5gxpv6iug', reference('/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/test/providers/Microsoft.ManagedIdentity/userAssignedIdentities/id-shopizer-app', '2024-11-30').principalId, '/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.Authorization/roleDefinitions/7f951dda-4ed3-4680-a7ca-43fe172d538d')]",
+      "apiVersion": "2022-04-01",
+      "properties": {
+        "principalId": "[reference('/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/test/providers/Microsoft.ManagedIdentity/userAssignedIdentities/id-shopizer-app', '2024-11-30').principalId]",
+        "principalType": "ServicePrincipal",
+        "roleDefinitionId": "/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.Authorization/roleDefinitions/7f951dda-4ed3-4680-a7ca-43fe172d538d"
+      }
+    },
+    {
+      "id": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/test/providers/Microsoft.OperationalInsights/workspaces/log-shopizer",
+      "type": "Microsoft.OperationalInsights/workspaces",
+      "name": "log-shopizer",
+      "apiVersion": "2025-07-01",
+      "location": "westeurope",
+      "properties": {
+        "sku": {
+          "name": "PerGB2018"
+        },
+        "retentionInDays": 30,
+        "features": {
+          "disableLocalAuth": true
+        }
+      }
+    },
+    {
+      "id": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/test/providers/Microsoft.App/managedEnvironments/cae-shopizer",
+      "type": "Microsoft.App/managedEnvironments",
+      "name": "cae-shopizer",
+      "apiVersion": "2026-01-01",
+      "location": "westeurope",
+      "properties": {
+        "appLogsConfiguration": {
+          "destination": "azure-monitor"
+        },
+        "vnetConfiguration": {
+          "infrastructureSubnetId": "[reference(resourceId('00000000-0000-0000-0000-000000000000', 'test', 'Microsoft.Resources/deployments', format('network-{0}', uniqueString('network', format('environment-{0}', uniqueString('environment', deployment().name))))), '2025-04-01').outputs.appSubnetId.value]",
+          "internal": false
+        },
+        "workloadProfiles": [
+          {
+            "name": "Consumption",
+            "workloadProfileType": "Consumption"
+          }
+        ]
+      }
+    },
+    {
+      "id": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/test/providers/Microsoft.App/managedEnvironments/cae-shopizer/providers/Microsoft.Insights/diagnosticSettings/logs",
+      "type": "Microsoft.Insights/diagnosticSettings",
+      "name": "logs",
+      "apiVersion": "2021-05-01-preview",
+      "properties": {
+        "workspaceId": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/test/providers/Microsoft.OperationalInsights/workspaces/log-shopizer",
+        "logs": [
+          {
+            "categoryGroup": "allLogs",
+            "enabled": true
+          }
+        ]
+      }
+    }
+  ],
+  "diagnostics": [],
+  "outputs": {
+    "keyVaultName": "[reference(resourceId('00000000-0000-0000-0000-000000000000', 'test', 'Microsoft.Resources/deployments', format('keyVault-{0}', uniqueString('keyVault', deployment().name))), '2025-04-01').outputs.vaultName.value]",
+    "databaseIdentityPrincipalId": "[reference(resourceId('00000000-0000-0000-0000-000000000000', 'test', 'Microsoft.Resources/deployments', format('database-{0}', uniqueString('database', deployment().name))), '2025-04-01').outputs.identityPrincipalId.value]",
+    "emailSenderAddress": "[reference(resourceId('00000000-0000-0000-0000-000000000000', 'test', 'Microsoft.Resources/deployments', format('email-{0}', uniqueString('email', deployment().name))), '2025-04-01').outputs.azureSenderAddress.value]",
+    "appIdentityClientId": "[reference('/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/test/providers/Microsoft.ManagedIdentity/userAssignedIdentities/id-shopizer-app', '2024-11-30').clientId]",
+    "databaseHost": "[reference(resourceId('00000000-0000-0000-0000-000000000000', 'test', 'Microsoft.Resources/deployments', format('database-{0}', uniqueString('database', deployment().name))), '2025-04-01').outputs.hostName.value]",
+    "emailDomainVerificationRecords": "[reference(resourceId('00000000-0000-0000-0000-000000000000', 'test', 'Microsoft.Resources/deployments', format('email-{0}', uniqueString('email', deployment().name))), '2025-04-01').outputs.verificationRecords.value]",
+    "appUrl": "",
+    "databaseName": "[reference(resourceId('00000000-0000-0000-0000-000000000000', 'test', 'Microsoft.Resources/deployments', format('database-{0}', uniqueString('database', deployment().name))), '2025-04-01').outputs.databaseName.value]",
+    "registryName": "[reference(resourceId('00000000-0000-0000-0000-000000000000', 'test', 'Microsoft.Resources/deployments', format('registry-{0}', uniqueString('registry', deployment().name))), '2025-04-01').outputs.registryName.value]",
+    "registryServer": "[reference(resourceId('00000000-0000-0000-0000-000000000000', 'test', 'Microsoft.Resources/deployments', format('registry-{0}', uniqueString('registry', deployment().name))), '2025-04-01').outputs.loginServer.value]",
+    "appIdentityName": "id-shopizer-app"
+  }
+}

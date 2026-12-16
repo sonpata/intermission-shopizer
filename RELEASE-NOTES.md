@@ -1,3 +1,13 @@
+Azure infrastructure and passwordless database
+
+See "Running on Azure" in README.md.
+
+- Bicep templates for all Azure resources (infra), validated on CircleCI
+- Azure Database for MySQL with Microsoft Entra login instead of a password
+- The Spring profile azure can be used: it was documented, but not registered. It sends email through Azure and does not
+  index products
+
+
 Secrets and cryptography
 
 See "Secrets" in README.md for the variables and the steps an existing installation needs.

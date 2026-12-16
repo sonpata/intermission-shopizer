@@ -214,6 +214,17 @@
 				</exclusion>
 			</exclusions>
 		</dependency>
+		<!-- MySQL login with a Microsoft Entra token, see profiles/azure/database.properties in sm-shop -->
+		<dependency>
+			<groupId>com.azure</groupId>
+			<artifactId>azure-identity-extensions</artifactId>
+			<exclusions>
+				<exclusion>
+					<groupId>com.azure</groupId>
+					<artifactId>azure-core-http-netty</artifactId>
+				</exclusion>
+			</exclusions>
+		</dependency>
 		<dependency>
 			<groupId>com.azure</groupId>
 			<artifactId>azure-core-http-jdk-httpclient</artifactId>
