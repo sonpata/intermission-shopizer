@@ -37,3 +37,6 @@ sm-shop/src/main/resources/database.properties
 
 # backend control script runtime files
 .backend/
+
+# H2 database files
+*.mv.db
