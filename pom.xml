@@ -268,18 +268,18 @@
 				</exclusions>
 			</dependency>
 
-			<!-- https://mvnrepository.com/artifact/com.amazonaws/aws-java-sdk-s3 -->
+			<!-- Azure Blob Storage (CMS) -->
 			<dependency>
-				<groupId>com.amazonaws</groupId>
-				<artifactId>aws-java-sdk-s3</artifactId>
-				<version>1.11.640</version>
+				<groupId>com.azure</groupId>
+				<artifactId>azure-storage-blob</artifactId>
+				<version>12.37.2</version>
 			</dependency>
 
-			<!-- https://mvnrepository.com/artifact/com.amazonaws/aws-java-sdk-ses -->
+			<!-- Azure Communication Services Email -->
 			<dependency>
-				<groupId>com.amazonaws</groupId>
-				<artifactId>aws-java-sdk-ses</artifactId>
-				<version>1.11.640</version>
+				<groupId>com.azure</groupId>
+				<artifactId>azure-communication-email</artifactId>
+				<version>1.2.1</version>
 			</dependency>
 
 			<!-- google cloud storage -->
