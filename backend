@@ -49,6 +49,48 @@ cmd_install() {
   ./mvnw clean install "$@"
 }
 
+SECRETS_FILE="$RUN_DIR/secrets.env"
+
+# Creates .backend/secrets.env with random values on first use (mode 600).
+ensure_secrets_file() {
+  if [[ -f "$SECRETS_FILE" ]]; then
+    return 0
+  fi
+  mkdir -p "$RUN_DIR"
+  local umask_old
+  umask_old="$(umask)"
+  umask 077
+  {
+    echo "# Created by ./backend for local use. Keep this file: without SHOPIZER_SECRET_KEY, the payment, shipping and"
+    echo "# email settings in the database cannot be read any more."
+    echo "SHOPIZER_SECRET_KEY=$(head -c 32 /dev/urandom | base64 | tr -d '\n')"
+    echo "JWT_SECRET=$(head -c 64 /dev/urandom | base64 | tr -d '\n')"
+    echo "# Password of admin@shopizer.com in a new database."
+    echo "SHOPIZER_ADMIN_PASSWORD=$(head -c 18 /dev/urandom | base64 | tr -d '\n/+=')"
+    echo "# Password of the local H2 database. Used only when it is started from this checkout."
+    echo "DB_PASSWORD=$(head -c 18 /dev/urandom | base64 | tr -d '\n/+=')"
+  } >"$SECRETS_FILE"
+  umask "$umask_old"
+  echo "Created $SECRETS_FILE with generated secrets."
+}
+
+# Loads the secrets into the environment and checks the ones the application cannot start without.
+load_secrets() {
+  ensure_secrets_file
+  set -a
+  # shellcheck disable=SC1090
+  . "$SECRETS_FILE"
+  set +a
+  local var missing=()
+  for var in SHOPIZER_SECRET_KEY JWT_SECRET DB_PASSWORD; do
+    [[ -n "${!var:-}" ]] || missing+=("$var")
+  done
+  if (( ${#missing[@]} > 0 )); then
+    echo "Missing required settings in $SECRETS_FILE: ${missing[*]}" >&2
+    exit 1
+  fi
+}
+
 cmd_start() {
   if is_running; then
     echo "Shopizer is already running (PID $(cat "$PID_FILE"))."
@@ -56,6 +98,7 @@ cmd_start() {
   fi
   ensure_db_props
   mkdir -p "$RUN_DIR"
+  load_secrets
 
   # Job control puts the background job in its own process group, so stop
   # can terminate Maven and the forked application JVM together.

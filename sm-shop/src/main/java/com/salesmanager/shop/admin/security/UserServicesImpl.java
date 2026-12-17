@@ -9,6 +9,9 @@ import com.salesmanager.core.model.user.Group;
 import com.salesmanager.core.model.user.GroupType;
 import com.salesmanager.core.model.user.Permission;
 import com.salesmanager.shop.constants.Constants;
+import java.security.SecureRandom;
+
+import org.apache.commons.lang3.StringUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.dao.DataAccessException;
@@ -18,6 +21,7 @@ import org.springframework.security.core.userdetails.User;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 import jakarta.inject.Inject;
@@ -39,7 +43,12 @@ public class UserServicesImpl implements WebUserServices{
 	
 	private static final Logger LOGGER = LoggerFactory.getLogger(UserServicesImpl.class);
 	
-	private static final String DEFAULT_INITIAL_PASSWORD = "password";
+	/** Password of the default admin. Taken from SHOPIZER_ADMIN_PASSWORD; a random one is generated when unset. */
+	@Value("${SHOPIZER_ADMIN_PASSWORD:}")
+	private String configuredAdminPassword;
+
+	private static final SecureRandom RANDOM = new SecureRandom();
+	private static final String PASSWORD_CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789";
 
 	@Inject
 	private UserService userService;
@@ -117,11 +126,18 @@ public class UserServicesImpl implements WebUserServices{
 
 		  MerchantStore store = merchantStoreService.getByCode(MerchantStore.DEFAULT_STORE);
 
-		  String password = passwordEncoder.encode(DEFAULT_INITIAL_PASSWORD);
+		  String initialPassword = StringUtils.isNotBlank(configuredAdminPassword)
+				  ? configuredAdminPassword
+				  : generatePassword();
+		  if (StringUtils.isBlank(configuredAdminPassword)) {
+			  LOGGER.warn("SHOPIZER_ADMIN_PASSWORD is not set: default admin admin@shopizer.com was created with a generated password. "
+					  + "Log in once with it and change it. Generated password: {}", initialPassword);
+		  }
+		  String password = passwordEncoder.encode(initialPassword);
 		  
 		  List<Group> groups = groupService.listGroup(GroupType.ADMIN);
 		  
-		  //creation of the super admin admin:password)
+		  //creation of the super admin admin@shopizer.com
 		  com.salesmanager.core.model.user.User user = new com.salesmanager.core.model.user.User("admin@shopizer.com",password,"admin@shopizer.com");
 		  user.setFirstName("Administrator");
 		  user.setLastName("User");
@@ -139,5 +155,14 @@ public class UserServicesImpl implements WebUserServices{
 	}
 
 
+
+
+	private static String generatePassword() {
+		StringBuilder sb = new StringBuilder(24);
+		for (int i = 0; i < 24; i++) {
+			sb.append(PASSWORD_CHARS.charAt(RANDOM.nextInt(PASSWORD_CHARS.length())));
+		}
+		return sb.toString();
+	}
 
 }

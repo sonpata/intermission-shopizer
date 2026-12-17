@@ -80,7 +80,7 @@ To build the application:
 1. Shopizer backend
 
 The `backend` script in the repository root builds the project and runs the
-application in the background (Java 11 required; the bundled Maven wrapper is used):
+application in the background (Java 21 required; the bundled Maven wrapper is used):
 
 	$ ./backend install              # build all modules (mvnw clean install)
 	$ ./backend install -DskipTests  # extra arguments are passed to Maven
@@ -90,6 +90,22 @@ application in the background (Java 11 required; the bundled Maven wrapper is us
 	$ ./backend stop                 # stop the app
 	$ ./backend restart              # stop, then start
 	$ ./backend help                 # list all commands
+
+Secrets are never stored in the repository. The application reads them from the
+environment. `./backend start` loads them from `.backend/secrets.env` (git-ignored, mode 600),
+and creates that file with random values on first use:
+
+| Variable | Required | Purpose |
+|----------|----------|---------|
+| `SHOPIZER_SECRET_KEY` | yes (at least 16 characters) | Derives the AES-256 key that encrypts payment, shipping and email settings stored in the database. Losing it makes those settings unreadable. |
+| `JWT_SECRET` | yes | Signs authentication tokens. |
+| `DB_PASSWORD` | yes | Database password. |
+| `SHOPIZER_ADMIN_PASSWORD` | no | Password of the default admin, used when it is created. If unset, a random one is generated and logged once. |
+| `ELASTICSEARCH_PASSWORD`, `SEARCH_PASSWORD`, `ELASTICSEARCH_PROXY_PASSWORD`, `MAIL_PASSWORD`, `VAULT_TOKEN`, `RECAPTCHA_SECRET_KEY`, `GOOGLE_MAPS_API_KEY`, `FACEBOOK_APP_SECRET`, `FACEBOOK_APP_ACCESS_TOKEN` | no | Only needed for the matching integration. |
+
+Existing databases keep their stored admin password. Configuration values encrypted with the
+old default key (`7070200000000007`) can still be read by setting `SHOPIZER_SECRET_KEY` to that
+value. Re-saving them re-encrypts them with the new format.
 
 | Command   | What it does |
 |-----------|--------------|

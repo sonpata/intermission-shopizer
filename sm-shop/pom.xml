@@ -152,6 +152,19 @@
 				<groupId>org.springframework.boot</groupId>
 				<artifactId>spring-boot-maven-plugin</artifactId>
 			</plugin>
+			<plugin>
+				<!-- Secrets are read from the environment. Tests get dummy values; never use these outside tests. -->
+				<groupId>org.apache.maven.plugins</groupId>
+				<artifactId>maven-surefire-plugin</artifactId>
+				<configuration>
+					<environmentVariables>
+						<SHOPIZER_SECRET_KEY>test-only-secret-key-not-for-production</SHOPIZER_SECRET_KEY>
+						<JWT_SECRET>test-only-jwt-secret-not-for-production-0123456789abcdef</JWT_SECRET>
+						<DB_PASSWORD>test-only-db-password</DB_PASSWORD>
+						<SHOPIZER_ADMIN_PASSWORD>password</SHOPIZER_ADMIN_PASSWORD>
+					</environmentVariables>
+				</configuration>
+			</plugin>
 		</plugins>
 		<finalName>shopizer</finalName>
 	</build>
