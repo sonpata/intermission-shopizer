@@ -86,6 +86,8 @@ public class MultipleEntryPointsSecurityConfig {
 			web.ignoring().requestMatchers("/static/**");
 			web.ignoring().requestMatchers("/services/public/**");
 			web.ignoring().requestMatchers("/swagger-ui.html");
+			web.ignoring().requestMatchers("/swagger-ui/**");
+			web.ignoring().requestMatchers("/v3/api-docs/**");
 		};
 	}
 

@@ -109,13 +109,6 @@
 			<version>2.10.2</version>
 		</dependency>
 
-		<!-- Annotations used by the API classes (io.swagger.annotations); not read by springdoc -->
-		<dependency>
-			<groupId>io.swagger</groupId>
-			<artifactId>swagger-annotations</artifactId>
-			<version>1.5.24</version>
-		</dependency>
-
 		<dependency>
 			<groupId>org.springframework.boot</groupId>
 			<artifactId>spring-boot-starter-test</artifactId>

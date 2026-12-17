@@ -70,8 +70,8 @@
 		<jwt.version>0.8.0</jwt.version>
 
 
-		<!-- api documentation -->
-		<swagger.version>2.9.2</swagger.version>
+		<!-- api documentation: OpenAPI 3 annotations (springdoc) -->
+		<swagger-annotations.version>2.2.56</swagger-annotations.version>
 
 		<!-- jacoco coverage -->
 		<coverage.lines>.30</coverage.lines>
@@ -348,15 +348,9 @@
 			</dependency>
 
 			<dependency>
-				<groupId>io.springfox</groupId>
-				<artifactId>springfox-swagger2</artifactId>
-				<version>${swagger.version}</version>
-			</dependency>
-
-			<dependency>
-				<groupId>io.springfox</groupId>
-				<artifactId>springfox-swagger-ui</artifactId>
-				<version>${swagger.version}</version>
+				<groupId>io.swagger.core.v3</groupId>
+				<artifactId>swagger-annotations-jakarta</artifactId>
+				<version>${swagger-annotations.version}</version>
 			</dependency>
 
 			<dependency>
