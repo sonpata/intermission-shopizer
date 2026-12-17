@@ -1,12 +1,18 @@
 package com.salesmanager.shop.store.security;
 
 import java.io.Serializable;
+import java.nio.charset.StandardCharsets;
 import java.util.Calendar;
 import java.util.Date;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.function.Function;
 
+import javax.crypto.SecretKey;
+
+import org.apache.commons.lang3.StringUtils;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.stereotype.Component;
@@ -17,6 +23,7 @@ import com.salesmanager.shop.utils.DateUtil;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.SignatureAlgorithm;
+import io.jsonwebtoken.security.Keys;
 
 /**
  * Used for managing token based authentication for customer and user
@@ -33,6 +40,8 @@ public class JWTTokenUtil implements Serializable {
 	
 	
 	    static final int GRACE_PERIOD = 200;
+
+	    private static final Logger LOGGER = LoggerFactory.getLogger(JWTTokenUtil.class);
 	
 	
 	
@@ -47,11 +56,29 @@ public class JWTTokenUtil implements Serializable {
 	    static final String AUDIENCE_TABLET = "tablet";
 
 
-	    @Value("${jwt.secret}")
-	    private String secret;
+	    private static final int MIN_SECRET_BYTES = 64; // required by HS512
+
+	    private final SecretKey signingKey;
 
 	    @Value("${jwt.expiration}")
 	    private Long expiration;
+
+	    public JWTTokenUtil(@Value("${jwt.secret:}") String secret) {
+	        signingKey = signingKey(secret);
+	    }
+
+	    private static SecretKey signingKey(String secret) {
+	        if (StringUtils.isBlank(secret)) {
+	            LOGGER.warn("JWT_SECRET is not set. Using a random signing key: tokens will not survive a restart "
+	                    + "and are not accepted by other instances.");
+	            return Keys.secretKeyFor(SignatureAlgorithm.HS512);
+	        }
+	        byte[] bytes = secret.getBytes(StandardCharsets.UTF_8);
+	        if (bytes.length < MIN_SECRET_BYTES) {
+	            throw new IllegalStateException("JWT_SECRET must be at least " + MIN_SECRET_BYTES + " bytes");
+	        }
+	        return Keys.hmacShaKeyFor(bytes);
+	    }
 
 	    public String getUsernameFromToken(String token) {
 	        return getClaimFromToken(token, Claims::getSubject);
@@ -75,8 +102,9 @@ public class JWTTokenUtil implements Serializable {
 	    }
 
 	    private Claims getAllClaimsFromToken(String token) {
-	        return Jwts.parser()
-	                .setSigningKey(secret)
+	        return Jwts.parserBuilder()
+	                .setSigningKey(signingKey)
+	                .build()
 	                .parseClaimsJws(token)
 	                .getBody();
 	    }
@@ -94,10 +122,6 @@ public class JWTTokenUtil implements Serializable {
 
 	    private Boolean isCreatedBeforeLastPasswordReset(Date created, Date lastPasswordReset) {
 	        return (lastPasswordReset != null && created.before(lastPasswordReset));
-	    }
-	    
-	    private Boolean isCreatedBeforeLastPasswordResetWithGrace(Date created, Date lastPasswordReset) {
-	        return (lastPasswordReset != null && created.before(addSeconds(lastPasswordReset,GRACE_PERIOD)));
 	    }
 	    
 	    private Date addSeconds(Date date, Integer seconds) {
@@ -125,30 +149,21 @@ public class JWTTokenUtil implements Serializable {
 	        final Date createdDate = DateUtil.getDate();
 	        final Date expirationDate = calculateExpirationDate(createdDate);
 
-	        System.out.println("doGenerateToken " + createdDate);
-
 	        return Jwts.builder()
 	                .setClaims(claims)
 	                .setSubject(subject)
 	                .setAudience(audience)
 	                .setIssuedAt(createdDate)
 	                .setExpiration(expirationDate)
-	                .signWith(SignatureAlgorithm.HS512, secret)
+	                .signWith(signingKey, SignatureAlgorithm.HS512)
 	                .compact();
 	    }
 	    
         public Boolean canTokenBeRefreshedWithGrace(String token, Date lastPasswordReset) {
           final Date created = getIssuedAtDateFromToken(token);
-          boolean t = isCreatedBeforeLastPasswordResetWithGrace(created, lastPasswordReset);
-          boolean u = isTokenExpiredWithGrace(token);
-          boolean v =  ignoreTokenExpiration(token);
-          System.out.println(t + " " +  u + " " + v);
-          System.out.println(!isCreatedBeforeLastPasswordResetWithGrace(created, lastPasswordReset)
-                  && (!isTokenExpiredWithGrace(token) || ignoreTokenExpiration(token)));
-          //return !isCreatedBeforeLastPasswordResetWithGrace(created, lastPasswordReset)
-          //        && (!isTokenExpired(token) || ignoreTokenExpiration(token));
-          return true;
-        }	    
+          return !isCreatedBeforeLastPasswordReset(created, lastPasswordReset)
+                  && (!isTokenExpiredWithGrace(token) || ignoreTokenExpiration(token));
+        }
 
 	    public Boolean canTokenBeRefreshed(String token, Date lastPasswordReset) {
 	        final Date created = getIssuedAtDateFromToken(token);
@@ -166,7 +181,7 @@ public class JWTTokenUtil implements Serializable {
 
 	        return Jwts.builder()
 	                .setClaims(claims)
-	                .signWith(SignatureAlgorithm.HS512, secret)
+	                .signWith(signingKey, SignatureAlgorithm.HS512)
 	                .compact();
 	    }
 

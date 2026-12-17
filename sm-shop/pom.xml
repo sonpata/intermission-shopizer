@@ -93,7 +93,17 @@
 
 		<dependency>
 			<groupId>io.jsonwebtoken</groupId>
-			<artifactId>jjwt</artifactId>
+			<artifactId>jjwt-api</artifactId>
+		</dependency>
+		<dependency>
+			<groupId>io.jsonwebtoken</groupId>
+			<artifactId>jjwt-impl</artifactId>
+			<scope>runtime</scope>
+		</dependency>
+		<dependency>
+			<groupId>io.jsonwebtoken</groupId>
+			<artifactId>jjwt-jackson</artifactId>
+			<scope>runtime</scope>
 		</dependency>
 
 		<!-- Swagger 2 documentation -->
@@ -131,7 +141,7 @@
 		<dependency>
 			<groupId>org.owasp.antisamy</groupId>
 			<artifactId>antisamy</artifactId>
-			<version>1.6.7</version>
+			<version>1.7.5</version>
 		</dependency>
 
 		<!-- https://mvnrepository.com/artifact/org.passay/passay -->
@@ -146,6 +156,17 @@
 
 	<build>
 		<plugins>
+			<plugin>
+				<groupId>org.apache.maven.plugins</groupId>
+				<artifactId>maven-surefire-plugin</artifactId>
+				<configuration>
+					<!-- test-only values, not secrets -->
+					<systemPropertyVariables>
+						<SHOPIZER_ADMIN_PASSWORD>password</SHOPIZER_ADMIN_PASSWORD>
+						<SHOPIZER_SECRET_KEY>dGVzdC1vbmx5LWtleS10ZXN0LW9ubHkta2V5LTMyYiE=</SHOPIZER_SECRET_KEY>
+					</systemPropertyVariables>
+				</configuration>
+			</plugin>
 			<plugin>
 				<groupId>org.springframework.boot</groupId>
 				<artifactId>spring-boot-maven-plugin</artifactId>

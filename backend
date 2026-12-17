@@ -28,6 +28,8 @@ Commands:
   logs      Follow the app log (Ctrl+C to exit)
   help      Show this help
 
+Development secrets (including the initial admin password): .backend/secrets.env
+
 The app listens on http://localhost:8080 (Swagger UI: /swagger-ui.html).
 Log file: .backend/backend.log
 EOF
@@ -44,6 +46,23 @@ ensure_db_props() {
   fi
 }
 
+# Local development only: generate secrets once and keep them in the ignored
+# run directory. Variables already set in the environment take precedence.
+ensure_dev_secrets() {
+  local file="$RUN_DIR/secrets.env" name value
+  [[ -f "$file" ]] || (
+    umask 077
+    {
+      echo "SHOPIZER_SECRET_KEY=$(openssl rand -base64 32)"
+      echo "JWT_SECRET=$(openssl rand -base64 64 | tr -d '\n')"
+      echo "SHOPIZER_ADMIN_PASSWORD=$(openssl rand -hex 12)"
+    } >"$file"
+  )
+  while IFS='=' read -r name value; do
+    [[ -n "${!name:-}" ]] || export "$name=$value"
+  done <"$file"
+}
+
 cmd_install() {
   cd "$ROOT_DIR"
   ./mvnw clean install "$@"
@@ -56,6 +75,7 @@ cmd_start() {
   fi
   ensure_db_props
   mkdir -p "$RUN_DIR"
+  ensure_dev_secrets
 
   # Job control puts the background job in its own process group, so stop
   # can terminate Maven and the forked application JVM together.

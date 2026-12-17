@@ -109,7 +109,6 @@ public class BeanStreamPayment implements PaymentModule {
 				messageString.append("adjId=").append(trnID).append("&");
 				messageString.append("trnID=").append(trnID);
 				
-				LOGGER.debug("REQUEST SENT TO BEANSTREAM -> " + messageString.toString());
 
 
 
@@ -201,7 +200,6 @@ public class BeanStreamPayment implements PaymentModule {
 			messageString.append("trnAmount=").append(amnt).append("&");
 			messageString.append("adjId=").append(trnID);
 			
-			LOGGER.debug("REQUEST SENT TO BEANSTREAM -> " + messageString.toString());
 	
 			
 		

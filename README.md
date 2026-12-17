@@ -74,6 +74,22 @@ Clone the repository:
 	 $ git clone git://github.com/shopizer-ecommerce/shopizer.git
 	 
 
+Secrets and configuration
+-------------------
+No secrets are stored in the repository. Provide them as environment variables:
+
+| Variable | Purpose |
+|---|---|
+| `SHOPIZER_SECRET_KEY` | AES-256 key for stored payment and shipping configuration (`openssl rand -base64 32`). Required to save or read that configuration. |
+| `SHOPIZER_LEGACY_SECRET_KEY` | Former `secretKey`, only to read configuration saved before AES-GCM. Saving it again converts it. |
+| `JWT_SECRET` | Token signing secret, at least 64 bytes. If unset, a random key is used and tokens do not survive a restart. |
+| `SHOPIZER_ADMIN_PASSWORD` | Initial password of `admin@shopizer.com`. If unset, one is generated and logged once. |
+| `DB_USER`, `DB_PASSWORD` | Database credentials (`local` and `gcp` profiles). |
+| `MAIL_PASSWORD`, `ELASTICSEARCH_PASSWORD`, `SEARCH_PASSWORD` | Service passwords. |
+| `RECAPTCHA_SECRET_KEY`, `RECAPTCHA_SITE_KEY` | reCAPTCHA keys. Captcha checks fail while unset. |
+
+Existing installations: databases already populated keep their admin password; change it if it is still the old default. Tokens issued before this change are no longer accepted.
+
 To build the application:
 -------------------
 

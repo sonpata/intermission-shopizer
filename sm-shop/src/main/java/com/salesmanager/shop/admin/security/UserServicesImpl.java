@@ -9,8 +9,10 @@ import com.salesmanager.core.model.user.Group;
 import com.salesmanager.core.model.user.GroupType;
 import com.salesmanager.core.model.user.Permission;
 import com.salesmanager.shop.constants.Constants;
+import org.apache.commons.lang3.StringUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.dao.DataAccessException;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
@@ -23,7 +25,9 @@ import org.springframework.stereotype.Service;
 import javax.inject.Inject;
 import javax.inject.Named;
 
+import java.security.SecureRandom;
 import java.util.ArrayList;
+import java.util.Base64;
 import java.util.Collection;
 import java.util.List;
 
@@ -39,7 +43,8 @@ public class UserServicesImpl implements WebUserServices{
 	
 	private static final Logger LOGGER = LoggerFactory.getLogger(UserServicesImpl.class);
 	
-	private static final String DEFAULT_INITIAL_PASSWORD = "password";
+	@Value("${shopizer.admin.password:}")
+	private String configuredAdminPassword;
 
 	@Inject
 	private UserService userService;
@@ -113,15 +118,28 @@ public class UserServicesImpl implements WebUserServices{
 	}
 	
 	
+	private String initialAdminPassword() {
+		if (StringUtils.isNotBlank(configuredAdminPassword)) {
+			return configuredAdminPassword;
+		}
+		byte[] bytes = new byte[18];
+		new SecureRandom().nextBytes(bytes);
+		String generated = Base64.getUrlEncoder().encodeToString(bytes);
+		// shown once, at database initialization, so that the operator can sign in
+		LOGGER.warn("SHOPIZER_ADMIN_PASSWORD is not set. Generated password for admin@shopizer.com: {} - change it now",
+				generated);
+		return generated;
+	}
+
 	public void createDefaultAdmin() throws Exception {
 
 		  MerchantStore store = merchantStoreService.getByCode(MerchantStore.DEFAULT_STORE);
 
-		  String password = passwordEncoder.encode(DEFAULT_INITIAL_PASSWORD);
+		  String password = passwordEncoder.encode(initialAdminPassword());
 		  
 		  List<Group> groups = groupService.listGroup(GroupType.ADMIN);
 		  
-		  //creation of the super admin admin:password)
+		  //creation of the super admin
 		  com.salesmanager.core.model.user.User user = new com.salesmanager.core.model.user.User("admin@shopizer.com",password,"admin@shopizer.com");
 		  user.setFirstName("Administrator");
 		  user.setLastName("User");
