@@ -23,6 +23,14 @@
 
 	<dependencies>
 
+		<!-- Passwordless (Microsoft Entra ID) authentication for Azure Database for MySQL -->
+		<dependency>
+			<groupId>com.azure</groupId>
+			<artifactId>azure-identity-extensions</artifactId>
+			<version>${azure-identity-extensions.version}</version>
+			<scope>runtime</scope>
+		</dependency>
+
 		<dependency>
 			<groupId>com.shopizer</groupId>
 			<artifactId>sm-core</artifactId>

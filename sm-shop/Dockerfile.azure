@@ -1,0 +1,7 @@
+# Image for Azure Container Apps (see infra/README.md). Build the jar first.
+FROM mcr.microsoft.com/openjdk/jdk:11-ubuntu
+# The app stores files under ./files; /files is an Azure Files share at runtime.
+WORKDIR /
+COPY target/shopizer.jar /opt/app/shopizer.jar
+EXPOSE 8080
+CMD ["java", "-jar", "/opt/app/shopizer.jar"]
