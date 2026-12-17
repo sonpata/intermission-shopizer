@@ -138,6 +138,7 @@ public class ServicesTestSupport {
 	protected PersistableProduct product(String code) {
 
 		PersistableProduct product = new PersistableProduct();
+		product.setSku(code);
 
 		PersistableProductInventory inventory = new PersistableProductInventory();
 		inventory.setQuantity(5);

@@ -39,6 +39,12 @@
 		</dependency>
 
 		<!-- Spring boot starters -->
+		<!-- Jakarta RESTful Web Services API (JAX-RS annotations/types used by error controllers) -->
+		<dependency>
+			<groupId>jakarta.ws.rs</groupId>
+			<artifactId>jakarta.ws.rs-api</artifactId>
+		</dependency>
+
 		<dependency>
 			<groupId>org.springframework.boot</groupId>
 			<artifactId>spring-boot-starter-security</artifactId>
@@ -96,15 +102,18 @@
 			<artifactId>jjwt</artifactId>
 		</dependency>
 
-		<!-- Swagger 2 documentation -->
+		<!-- API documentation: springdoc (OpenAPI 3, Spring 6) serves /swagger-ui.html -->
 		<dependency>
-			<groupId>io.springfox</groupId>
-			<artifactId>springfox-swagger2</artifactId>
+			<groupId>org.springdoc</groupId>
+			<artifactId>springdoc-openapi-starter-webmvc-ui</artifactId>
+			<version>2.10.2</version>
 		</dependency>
 
+		<!-- Annotations used by the API classes (io.swagger.annotations); not read by springdoc -->
 		<dependency>
-			<groupId>io.springfox</groupId>
-			<artifactId>springfox-swagger-ui</artifactId>
+			<groupId>io.swagger</groupId>
+			<artifactId>swagger-annotations</artifactId>
+			<version>1.5.24</version>
 		</dependency>
 
 		<dependency>

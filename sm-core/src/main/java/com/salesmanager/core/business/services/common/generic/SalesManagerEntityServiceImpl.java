@@ -81,6 +81,10 @@ public abstract class SalesManagerEntityServiceImpl<K extends Serializable & Com
 	}
 	
 	protected E saveAndFlush(E entity) {
+		// Callers map "no id yet" to 0; Hibernate 6 then merges a row that does not exist and fails.
+		if (entity.getId() instanceof Number && ((Number) entity.getId()).longValue() == 0L) {
+			entity.setId(null);
+		}
 		return repository.saveAndFlush(entity);
 	}
 

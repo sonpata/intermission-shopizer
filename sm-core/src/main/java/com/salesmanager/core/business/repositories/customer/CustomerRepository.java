@@ -31,9 +31,7 @@ public interface CustomerRepository extends JpaRepository<Customer, Long>, Custo
 			+ "left join fetch c.delivery cd "
 			+ "left join fetch c.billing cb "
 			+ "left join fetch cd.country "
-			+ "left join fetch cd.zone "
 			+ "left join fetch cb.country "
-			+ "left join fetch cb.zone "
 			+ "where c.nick = ?1 and cm.id = ?2")
 	Customer findByNick(String nick, int storeId);
 	
@@ -49,9 +47,7 @@ public interface CustomerRepository extends JpaRepository<Customer, Long>, Custo
 			+ "left join fetch c.delivery cd "
 			+ "left join fetch c.billing cb "
 			+ "left join fetch cd.country "
-			+ "left join fetch cd.zone "
 			+ "left join fetch cb.country "
-			+ "left join fetch cb.zone "
 			+ "where c.nick = ?1 and cm.code = ?2")
 	Customer findByNick(String nick, String store);
 	
@@ -67,9 +63,7 @@ public interface CustomerRepository extends JpaRepository<Customer, Long>, Custo
 			+ "left join fetch c.delivery cd "
 			+ "left join fetch c.billing cb "
 			+ "left join fetch cd.country "
-			+ "left join fetch cd.zone "
 			+ "left join fetch cb.country "
-			+ "left join fetch cb.zone "
 			+ "where c.credentialsResetRequest.credentialsRequest = ?1 and cm.code = ?2")
 	Customer findByResetPasswordToken(String token, String store);
 	

@@ -11,7 +11,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
 
-import javax.inject.Inject;
+import jakarta.inject.Inject;
 
 import org.apache.commons.lang3.Validate;
 import org.slf4j.Logger;
@@ -328,7 +328,7 @@ public class ProductServiceImpl extends SalesManagerEntityServiceImpl<Long, Prod
 
 
 		} catch (Exception e) {
-			LOGGER.error("Cannot save images " + e.getMessage());
+			LOGGER.error("Cannot save images " + e.getMessage(), e);
 		}
 		
 		return product;
@@ -378,8 +378,8 @@ public class ProductServiceImpl extends SalesManagerEntityServiceImpl<Long, Prod
 			if(products.isEmpty()) {
 				throw new ServiceException("Cannot get product with sku [" + productCode + "]");
 			}
-			BigInteger id = (BigInteger) products.get(0);
-			return productRepository.getById(id.longValue(), merchant, language);
+			long id = ((Number) products.get(0)).longValue();
+			return productRepository.getById(id, merchant, language);
 		} catch (Exception e) {
 			throw new ServiceException("Cannot get product with sku [" + productCode + "]", e);
 		}
@@ -395,8 +395,8 @@ public class ProductServiceImpl extends SalesManagerEntityServiceImpl<Long, Prod
 			if(products.isEmpty()) {
 				throw new ServiceException("Cannot get product with sku [" + productCode + "]");
 			}
-			BigInteger id = (BigInteger) products.get(0);
-			return this.findOne(id.longValue(), merchant);
+			long id = ((Number) products.get(0)).longValue();
+			return this.findOne(id, merchant);
 		} catch (Exception e) {
 			throw new ServiceException("Cannot get product with sku [" + productCode + "]", e);
 		}
