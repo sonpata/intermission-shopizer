@@ -62,11 +62,40 @@ jobs:
            name: push image
            command: docker push shopizerecomm/shopizer:3.2.7
 
+  # Validates the Azure Bicep templates in infra/ (compile, lint, parameter files).
+  # Does not deploy and does not need Azure credentials.
+  validate-infra:
+    docker:
+      - image: cimg/base:stable
+    steps:
+      - checkout
+      - run:
+          name: Install Bicep CLI
+          command: |
+            curl -fsSL -o bicep https://github.com/Azure/bicep/releases/latest/download/bicep-linux-x64
+            chmod +x bicep
+            sudo mv bicep /usr/local/bin/bicep
+            bicep --version
+      - run:
+          name: Lint and compile Bicep templates
+          command: |
+            bicep lint infra/main.bicep
+            bicep build infra/main.bicep --stdout > /dev/null
+            bicep build infra/modules/network.bicep --stdout > /dev/null
+            bicep build infra/modules/mysql.bicep --stdout > /dev/null
+            bicep build infra/modules/storage.bicep --stdout > /dev/null
+            bicep build infra/modules/communication.bicep --stdout > /dev/null
+            bicep build infra/modules/app.bicep --stdout > /dev/null
+      - run:
+          name: Compile parameter file
+          command: SHOPIZER_SECRET_KEY=0000000000000000 bicep build-params infra/main.bicepparam --stdout > /dev/null
+
 # Orchestrate our job run sequence
 workflows:
   build_and_deploy:
     jobs:
       - build
+      - validate-infra
       - deploy:
           requires:
             - build

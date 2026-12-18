@@ -1,0 +1,128 @@
+// Shopizer on Azure: App Service (container) + Azure Database for MySQL (Entra ID, passwordless)
+// + Blob Storage (CMS) + Azure Communication Services (Email) + user-assigned managed identity.
+//
+// Deploy into an existing resource group:
+//   az deployment group what-if -g <rg> -f infra/main.bicep -p infra/main.bicepparam
+//   az deployment group create  -g <rg> -f infra/main.bicep -p infra/main.bicepparam
+//
+// After the first deployment, run infra/db/create-entra-app-user.sql once as the Entra admin.
+
+targetScope = 'resourceGroup'
+
+@description('Prefix for resource names: lowercase letters and digits only, 3 to 10 characters')
+@minLength(3)
+@maxLength(10)
+param namePrefix string
+
+@description('Azure region for regional resources')
+param location string = resourceGroup().location
+
+@description('ACS data location. Communication resources are not regional')
+param acsDataLocation string = 'United States'
+
+@description('Container image of the shop')
+param appImage string = 'shopizerecomm/shopizer:3.2.7'
+
+@description('Entra object ID of the group (recommended) or user that becomes the MySQL Entra administrator')
+param mysqlAdminObjectId string
+
+@description('Principal name of the MySQL Entra administrator (group display name or UPN)')
+param mysqlAdminPrincipalName string
+
+@description('Entra tenant ID')
+param tenantId string = tenant().tenantId
+
+@secure()
+@description('Shopizer secretKey, 16 digits')
+param shopizerSecretKey string
+
+param tags object = {
+  application: 'shopizer'
+}
+
+// Globally unique suffix for names that must be unique across Azure (MySQL, App Service)
+var uniq = uniqueString(resourceGroup().id)
+
+resource appIdentity 'Microsoft.ManagedIdentity/userAssignedIdentities@2023-01-31' = {
+  name: '${namePrefix}-app-id'
+  location: location
+  tags: tags
+}
+
+module network 'modules/network.bicep' = {
+  name: 'network'
+  params: {
+    location: location
+    namePrefix: namePrefix
+    tags: tags
+  }
+}
+
+module mysql 'modules/mysql.bicep' = {
+  name: 'mysql'
+  params: {
+    location: location
+    serverName: '${namePrefix}-mysql-${uniq}'
+    databaseName: 'SALESMANAGER'
+    subnetId: network.outputs.mysqlSubnetId
+    privateDnsZoneId: network.outputs.privateDnsZoneId
+    adminObjectId: mysqlAdminObjectId
+    adminPrincipalName: mysqlAdminPrincipalName
+    tenantId: tenantId
+    tags: tags
+  }
+  dependsOn: [
+    network
+  ]
+}
+
+module storage 'modules/storage.bicep' = {
+  name: 'storage'
+  params: {
+    location: location
+    namePrefix: namePrefix
+    tags: tags
+  }
+}
+
+module communication 'modules/communication.bicep' = {
+  name: 'communication'
+  params: {
+    namePrefix: namePrefix
+    dataLocation: acsDataLocation
+    tags: tags
+  }
+}
+
+// Connection strings are built here from listKeys(), so they are passed to the app as secure
+// parameters and never written to outputs.
+resource storageAccount 'Microsoft.Storage/storageAccounts@2023-05-01' existing = {
+  name: storage.outputs.accountName
+}
+
+resource acs 'Microsoft.Communication/communicationServices@2023-04-01' existing = {
+  name: communication.outputs.communicationServiceName
+}
+
+module app 'modules/app.bicep' = {
+  name: 'app'
+  params: {
+    location: location
+    appName: '${namePrefix}-shop-${uniq}'
+    planName: '${namePrefix}-plan'
+    appImage: appImage
+    appSubnetId: network.outputs.appSubnetId
+    identityId: appIdentity.id
+    identityClientId: appIdentity.properties.clientId
+    dbUser: appIdentity.name
+    dbHost: mysql.outputs.fqdn
+    blobConnectionString: 'DefaultEndpointsProtocol=https;AccountName=${storageAccount.name};AccountKey=${storageAccount.listKeys().keys[0].value};EndpointSuffix=${environment().suffixes.storage}'
+    acsConnectionString: acs.listKeys().primaryConnectionString
+    shopizerSecretKey: shopizerSecretKey
+    tags: tags
+  }
+}
+
+output appIdentityName string = appIdentity.name
+output mysqlServerFqdn string = mysql.outputs.fqdn
+output appHostName string = app.outputs.defaultHostName
