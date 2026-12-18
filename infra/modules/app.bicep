@@ -29,21 +29,19 @@ param dbUser string
 @description('MySQL server fully qualified domain name')
 param dbHost string
 
-@secure()
-@description('Blob Storage connection string for config.cms.azure.connectionString')
-param blobConnectionString string
+// Secret URIs in Key Vault. The app reads them through Key Vault references, so no secret
+// value is stored in the app settings. The app identity has the Key Vault Secrets User role.
+@description('Key Vault secret URI for config.cms.azure.connectionString')
+param blobSecretUri string
 
-@secure()
-@description('ACS connection string for config.emailSender.acs.connectionString')
-param acsConnectionString string
+@description('Key Vault secret URI for config.emailSender.acs.connectionString')
+param acsSecretUri string
 
-@secure()
-@description('Shopizer secretKey (16 digits), read by shopizer-core.properties as SHOPIZER_SECRET_KEY')
-param shopizerSecretKey string
+@description('Key Vault secret URI for SHOPIZER_SECRET_KEY')
+param shopizerSecretUri string
 
-@secure()
-@description('JWT signing secret, read by authentication.properties as JWT_SECRET')
-param jwtSecret string
+@description('Key Vault secret URI for JWT_SECRET')
+param jwtSecretUri string
 
 param tags object = {}
 
@@ -107,11 +105,11 @@ resource app 'Microsoft.Web/sites@2023-12-01' = {
         }
         {
           name: 'SHOPIZER_SECRET_KEY'
-          value: shopizerSecretKey
+          value: '@Microsoft.KeyVault(SecretUri=${shopizerSecretUri})'
         }
         {
           name: 'JWT_SECRET'
-          value: jwtSecret
+          value: '@Microsoft.KeyVault(SecretUri=${jwtSecretUri})'
         }
         {
           name: 'config.cms.method'
@@ -123,7 +121,7 @@ resource app 'Microsoft.Web/sites@2023-12-01' = {
         }
         {
           name: 'config.cms.azure.connectionString'
-          value: blobConnectionString
+          value: '@Microsoft.KeyVault(SecretUri=${blobSecretUri})'
         }
         {
           name: 'config.emailSender'
@@ -131,7 +129,7 @@ resource app 'Microsoft.Web/sites@2023-12-01' = {
         }
         {
           name: 'config.emailSender.acs.connectionString'
-          value: acsConnectionString
+          value: '@Microsoft.KeyVault(SecretUri=${acsSecretUri})'
         }
       ]
     }

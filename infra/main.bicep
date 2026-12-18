@@ -109,14 +109,29 @@ module communication 'modules/communication.bicep' = {
   }
 }
 
-// Connection strings are built here from listKeys(), so they are passed to the app as secure
-// parameters and never written to outputs.
+// Connection strings are built here from listKeys(), stored in Key Vault, and never written to
+// outputs or app settings.
 resource storageAccount 'Microsoft.Storage/storageAccounts@2023-05-01' existing = {
   name: storage.outputs.accountName
 }
 
 resource acs 'Microsoft.Communication/communicationServices@2023-04-01' existing = {
   name: communication.outputs.communicationServiceName
+}
+
+// Secrets go into Key Vault. The app reads them back through Key Vault references.
+module keyVault 'modules/keyvault.bicep' = {
+  name: 'keyvault'
+  params: {
+    location: location
+    namePrefix: namePrefix
+    appPrincipalId: appIdentity.properties.principalId
+    blobConnectionString: 'DefaultEndpointsProtocol=https;AccountName=${storageAccount.name};AccountKey=${storageAccount.listKeys().keys[0].value};EndpointSuffix=${environment().suffixes.storage}'
+    acsConnectionString: acs.listKeys().primaryConnectionString
+    shopizerSecretKey: shopizerSecretKey
+    jwtSecret: jwtSecret
+    tags: tags
+  }
 }
 
 module app 'modules/app.bicep' = {
@@ -131,10 +146,10 @@ module app 'modules/app.bicep' = {
     identityClientId: appIdentity.properties.clientId
     dbUser: appIdentity.name
     dbHost: mysql.outputs.fqdn
-    blobConnectionString: 'DefaultEndpointsProtocol=https;AccountName=${storageAccount.name};AccountKey=${storageAccount.listKeys().keys[0].value};EndpointSuffix=${environment().suffixes.storage}'
-    acsConnectionString: acs.listKeys().primaryConnectionString
-    shopizerSecretKey: shopizerSecretKey
-    jwtSecret: jwtSecret
+    blobSecretUri: keyVault.outputs.blobSecretUri
+    acsSecretUri: keyVault.outputs.acsSecretUri
+    shopizerSecretUri: keyVault.outputs.shopizerSecretUri
+    jwtSecretUri: keyVault.outputs.jwtSecretUri
     tags: tags
   }
 }
@@ -142,3 +157,5 @@ module app 'modules/app.bicep' = {
 output appIdentityName string = appIdentity.name
 output mysqlServerFqdn string = mysql.outputs.fqdn
 output appHostName string = app.outputs.defaultHostName
+output keyVaultName string = keyVault.outputs.vaultName
+output mysqlEntraLookupIdentityName string = mysqlEntraIdentity.name
