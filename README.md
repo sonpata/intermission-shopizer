@@ -118,6 +118,11 @@ Form compiling and running Shopizer admin consult the repo README file
 Form compiling and running Shopizer admin consult the repo README file
 
 
+### Deploy to Azure:
+-------------------
+
+Azure Container Apps with passwordless Azure Database for MySQL, see [infra/README.md](infra/README.md)
+
 ### Access the application:
 -------------------
 

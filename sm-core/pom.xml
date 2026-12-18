@@ -46,6 +46,12 @@
 			<artifactId>sm-core-modules</artifactId>
 		</dependency>
 
+		<!-- Entra ID token authentication plugin for MySQL (azure profile) -->
+		<dependency>
+			<groupId>com.azure</groupId>
+			<artifactId>azure-identity-extensions</artifactId>
+		</dependency>
+
 		<!-- canadapost -->
 		<dependency>
 			<groupId>com.shopizer</groupId>

@@ -125,6 +125,23 @@
 		</beans:bean>
 	</beans:beans>
 
+	<beans:beans profile="azure">
+		<beans:bean
+			class="org.springframework.beans.factory.config.PropertyPlaceholderConfigurer">
+			<beans:property name="ignoreUnresolvablePlaceholders"
+				value="false" />
+			<beans:property name="locations">
+				<beans:list>
+					<beans:value>classpath:profiles/azure/database.properties</beans:value>
+					<beans:value>classpath:email.properties</beans:value>
+					<beans:value>classpath:authentication.properties</beans:value>
+					<!-- last: overrides the default secrets of the files above -->
+					<beans:value>classpath:profiles/azure/shopizer-core.properties</beans:value>
+				</beans:list>
+			</beans:property>
+		</beans:bean>
+	</beans:beans>
+
 	<beans:beans profile="local">
 		<beans:bean
 			class="org.springframework.beans.factory.config.PropertyPlaceholderConfigurer">
