@@ -3,9 +3,10 @@ package com.salesmanager.core.business.services.catalog.product.review;
 import java.math.BigDecimal;
 import java.util.List;
 
-import javax.inject.Inject;
+import jakarta.inject.Inject;
 
 import org.apache.commons.lang3.Validate;
+import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 
 import com.salesmanager.core.business.exception.ServiceException;
@@ -26,6 +27,7 @@ public class ProductReviewServiceImpl extends
 	private ProductReviewRepository productReviewRepository;
 	
 	@Inject
+	@Lazy // circular dependency
 	private ProductService productService;
 	
 	@Inject

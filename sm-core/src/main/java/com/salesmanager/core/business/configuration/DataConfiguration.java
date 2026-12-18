@@ -2,8 +2,12 @@ package com.salesmanager.core.business.configuration;
 
 import java.util.Properties;
 
-import javax.persistence.EntityManagerFactory;
+import javax.cache.CacheManager;
 
+import jakarta.persistence.EntityManagerFactory;
+
+import org.hibernate.cache.jcache.ConfigSettings;
+import org.hibernate.cfg.AvailableSettings;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.jdbc.DataSourceBuilder;
 import org.springframework.cache.annotation.EnableCaching;
@@ -83,7 +87,7 @@ public class DataConfiguration {
     }
 
 	@Bean
-	public LocalContainerEntityManagerFactoryBean entityManagerFactory() {
+	public LocalContainerEntityManagerFactoryBean entityManagerFactory(CacheManager jCacheManager) {
 
 		HibernateJpaVendorAdapter vendorAdapter = new HibernateJpaVendorAdapter();
 		vendorAdapter.setGenerateDdl(true);
@@ -92,6 +96,9 @@ public class DataConfiguration {
 		factory.setJpaVendorAdapter(vendorAdapter);
 		factory.setPackagesToScan("com.salesmanager.core.model");
 		factory.setJpaProperties(additionalProperties());
+		// second level cache regions live in the same JCache manager as the Spring caches
+		factory.getJpaPropertyMap().put(ConfigSettings.CACHE_MANAGER, jCacheManager);
+		factory.getJpaPropertyMap().put(AvailableSettings.INTERCEPTOR, new UnsavedEntityInterceptor());
 		factory.setDataSource(dataSource());
 		return factory;
 	}
@@ -105,11 +112,14 @@ public class DataConfiguration {
         hibernateProperties.setProperty("hibernate.show_sql", showSql);
         hibernateProperties.setProperty("hibernate.cache.use_second_level_cache", "true");
         hibernateProperties.setProperty("hibernate.cache.use_query_cache", "true");
-        hibernateProperties.setProperty("hibernate.cache.region.factory_class", "org.hibernate.cache.ehcache.EhCacheRegionFactory");
+        hibernateProperties.setProperty("hibernate.cache.region.factory_class", "jcache");
         hibernateProperties.setProperty("hibernate.connection.CharSet", "utf8");
         hibernateProperties.setProperty("hibernate.connection.characterEncoding", "utf8");
         hibernateProperties.setProperty("hibernate.connection.useUnicode", "true");
-        hibernateProperties.setProperty("hibernate.id.new_generator_mappings", "false"); //unless you run on a new schema
+        // Existing databases were filled with hibernate.id.new_generator_mappings=false, an option Hibernate 6 removed:
+        // SM_SEQUENCER holds N, the next unused block of 50 ids, starting at 50 * N. The default optimizer (pooled)
+        // would read N as an id and hand out ids that already exist. hilo continues at 50 * N + 1.
+        hibernateProperties.setProperty(AvailableSettings.PREFERRED_POOLED_OPTIMIZER, "hilo");
         hibernateProperties.setProperty("hibernate.generate_statistics", "false");
         // hibernateProperties.setProperty("hibernate.globally_quoted_identifiers", "true");
         return hibernateProperties;

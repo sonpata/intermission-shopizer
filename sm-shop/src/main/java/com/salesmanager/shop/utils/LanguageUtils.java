@@ -5,15 +5,16 @@ import static com.salesmanager.core.business.constants.Constants.DEFAULT_STORE;
 import java.util.Locale;
 import java.util.Optional;
 
-import javax.inject.Inject;
-import javax.servlet.http.HttpServletRequest;
-import javax.servlet.http.HttpServletResponse;
+import jakarta.inject.Inject;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.lang3.Validate;
 import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.i18n.LocaleContextHolder;
+import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Component;
 import org.springframework.web.context.request.NativeWebRequest;
 import org.springframework.web.servlet.LocaleResolver;
@@ -38,6 +39,7 @@ public class LanguageUtils {
   LanguageService languageService;
   
   @Autowired
+  @Lazy // StoreFacade itself depends on LanguageUtils
   private StoreFacade storeFacade;
 
   public Language getServiceLanguage(String lang) {

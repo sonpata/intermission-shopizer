@@ -2,11 +2,12 @@ package com.salesmanager.core.business.services.shipping;
 
 import java.util.List;
 
-import javax.inject.Inject;
+import jakarta.inject.Inject;
 
 import org.apache.commons.lang3.Validate;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 
 import com.salesmanager.core.business.exception.ServiceException;
@@ -26,6 +27,7 @@ public class ShippingQuoteServiceImpl extends SalesManagerEntityServiceImpl<Long
 	private ShippingQuoteRepository shippingQuoteRepository;
 	
 	@Inject
+	@Lazy // circular dependency
 	private ShippingService shippingService;
 	
 	@Inject
@@ -46,7 +48,7 @@ public class ShippingQuoteServiceImpl extends SalesManagerEntityServiceImpl<Long
 		
 		Validate.notNull(quoteId,"quoteId must not be null");
 		
-		Quote q = shippingQuoteRepository.getOne(quoteId);
+		Quote q = shippingQuoteRepository.getReferenceById(quoteId);
 
 		
 		ShippingSummary quote = null;

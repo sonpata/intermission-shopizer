@@ -1,9 +1,11 @@
 package com.salesmanager.core.model.order.payment;
 
-import javax.persistence.Column;
-import javax.persistence.Embeddable;
-import javax.persistence.EnumType;
-import javax.persistence.Enumerated;
+import org.hibernate.type.SqlTypes;
+import org.hibernate.annotations.JdbcTypeCode;
+import jakarta.persistence.Column;
+import jakarta.persistence.Embeddable;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 
 import com.salesmanager.core.model.payments.CreditCardType;
 
@@ -12,6 +14,7 @@ public class CreditCard {
 	
 	@Column (name ="CARD_TYPE")
 	@Enumerated(value = EnumType.STRING)
+	@JdbcTypeCode(SqlTypes.VARCHAR)
 	private CreditCardType cardType;
 	
 	@Column (name ="CC_OWNER")

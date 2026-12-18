@@ -6,26 +6,27 @@ import java.util.LinkedHashSet;
 import java.util.Locale;
 import java.util.Set;
 
-import javax.persistence.CascadeType;
-import javax.persistence.Column;
-import javax.persistence.Embedded;
-import javax.persistence.Entity;
-import javax.persistence.EnumType;
-import javax.persistence.Enumerated;
-import javax.persistence.GeneratedValue;
-import javax.persistence.GenerationType;
-import javax.persistence.Id;
-import javax.persistence.JoinColumn;
-import javax.persistence.ManyToOne;
-import javax.persistence.OneToMany;
-import javax.persistence.Table;
-import javax.persistence.TableGenerator;
-import javax.persistence.Temporal;
-import javax.persistence.TemporalType;
-import javax.validation.Valid;
+import org.hibernate.type.SqlTypes;
+import org.hibernate.annotations.JdbcTypeCode;
+import jakarta.persistence.CascadeType;
+import jakarta.persistence.Column;
+import jakarta.persistence.Embedded;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
+import jakarta.persistence.OneToMany;
+import jakarta.persistence.Table;
+import jakarta.persistence.TableGenerator;
+import jakarta.persistence.Temporal;
+import jakarta.persistence.TemporalType;
+import jakarta.validation.Valid;
 
-import org.hibernate.annotations.OrderBy;
-import org.hibernate.annotations.Type;
+import org.hibernate.annotations.SQLOrder;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.salesmanager.core.model.common.Billing;
@@ -60,6 +61,7 @@ public class Order extends SalesManagerEntity<Long, Order> {
 	
 	@Column (name ="ORDER_STATUS")
 	@Enumerated(value = EnumType.STRING)
+	@JdbcTypeCode(SqlTypes.VARCHAR)
 	private OrderStatus status;
 	
 	@Temporal(TemporalType.TIMESTAMP)
@@ -94,14 +96,17 @@ public class Order extends SalesManagerEntity<Long, Order> {
 
 	@Column (name ="CHANNEL")
 	@Enumerated(value = EnumType.STRING)
+	@JdbcTypeCode(SqlTypes.VARCHAR)
 	private OrderChannel channel;
 
 	@Column (name ="ORDER_TYPE")
 	@Enumerated(value = EnumType.STRING)
+	@JdbcTypeCode(SqlTypes.VARCHAR)
 	private OrderType orderType = OrderType.ORDER;
 
 	@Column (name ="PAYMENT_TYPE")
 	@Enumerated(value = EnumType.STRING)
+	@JdbcTypeCode(SqlTypes.VARCHAR)
 	private PaymentType paymentType;
 	
 	@Column (name ="PAYMENT_MODULE_CODE")
@@ -132,7 +137,6 @@ public class Order extends SalesManagerEntity<Long, Order> {
 	@JoinColumn(name = "CURRENCY_ID")
 	private Currency currency;
 	
-	@Type(type="locale")  
 	@Column (name ="LOCALE")
 	private Locale locale; 
 	
@@ -149,11 +153,11 @@ public class Order extends SalesManagerEntity<Long, Order> {
 	private Set<OrderProduct> orderProducts = new LinkedHashSet<OrderProduct>();
 	
 	@OneToMany(mappedBy = "order", cascade = CascadeType.ALL)
-	@OrderBy(clause = "sort_order asc")
+	@SQLOrder("sort_order asc")
 	private Set<OrderTotal> orderTotal = new LinkedHashSet<OrderTotal>();
 	
 	@OneToMany(mappedBy = "order", cascade = CascadeType.ALL)
-	@OrderBy(clause = "ORDER_STATUS_HISTORY_ID asc")
+	@SQLOrder("ORDER_STATUS_HISTORY_ID asc")
 	private Set<OrderStatusHistory> orderHistory = new LinkedHashSet<OrderStatusHistory>();
 	
 	@OneToMany(mappedBy = "order", cascade = CascadeType.ALL)

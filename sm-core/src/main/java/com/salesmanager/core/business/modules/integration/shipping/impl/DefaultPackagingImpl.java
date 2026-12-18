@@ -5,7 +5,9 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 
-import javax.inject.Inject;
+import jakarta.inject.Inject;
+
+import org.springframework.context.annotation.Lazy;
 
 import com.salesmanager.core.business.exception.ServiceException;
 import com.salesmanager.core.business.services.shipping.ShippingService;
@@ -23,6 +25,7 @@ public class DefaultPackagingImpl implements Packaging {
 
 	
 	@Inject
+	@Lazy // circular dependency
 	private ShippingService shippingService;
 	
 	@Inject
