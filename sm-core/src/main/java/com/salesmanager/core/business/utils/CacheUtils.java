@@ -3,7 +3,7 @@ package com.salesmanager.core.business.utils;
 import java.util.ArrayList;
 import java.util.List;
 
-import javax.inject.Inject;
+import jakarta.inject.Inject;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -51,9 +51,8 @@ public class CacheUtils {
 	
 	public List<String> getCacheKeys(MerchantStore store) throws Exception {
 		
-		  net.sf.ehcache.Cache cacheImpl = (net.sf.ehcache.Cache) cache.getNativeCache();
 		  List<String> returnKeys = new ArrayList<String>();
-		  for (Object key: cacheImpl.getKeys()) {
+		  for (Object key: nativeKeys()) {
 		    
 			  
 				try {
@@ -77,6 +76,19 @@ public class CacheUtils {
 		return returnKeys;
 	}
 	
+	/**
+	 * Snapshot of the keys held by the underlying JCache (JSR-107) cache
+	 */
+	@SuppressWarnings("unchecked")
+	private List<Object> nativeKeys() {
+		javax.cache.Cache<Object, Object> cacheImpl = (javax.cache.Cache<Object, Object>) cache.getNativeCache();
+		List<Object> keys = new ArrayList<Object>();
+		for (javax.cache.Cache.Entry<Object, Object> entry : cacheImpl) {
+			keys.add(entry.getKey());
+		}
+		return keys;
+	}
+
 	public void shutDownCache() throws Exception {
 		
 	}
@@ -86,8 +98,7 @@ public class CacheUtils {
 	}
 	
 	public void removeAllFromCache(MerchantStore store) throws Exception {
-		  net.sf.ehcache.Cache cacheImpl = (net.sf.ehcache.Cache) cache.getNativeCache();
-		  for (Object key: cacheImpl.getKeys()) {
+		  for (Object key: nativeKeys()) {
 				try {
 					String sKey = (String)key;
 					

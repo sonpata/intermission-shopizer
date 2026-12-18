@@ -1,21 +1,17 @@
 {
   "name": "intermission-shopizer-backend",
-  // Java 11 matches <java.version> in pom.xml, the CI image and sm-shop/Dockerfile.
-  // Maven itself is not installed on purpose: use the ./mvnw wrapper (Maven 3.5.2).
-  "image": "mcr.microsoft.com/devcontainers/java:1-11-bookworm",
+  // Java 21 matches <java.version> in pom.xml and sm-shop/Dockerfile.
+  // Maven itself is not installed on purpose: use the ./mvnw wrapper (Maven 3.9.16).
+  "image": "mcr.microsoft.com/devcontainers/java:1-21-bookworm",
 
   // Fixed Docker container name (instead of a random one) so it is easy to find in `docker ps`.
   "runArgs": ["--name", "intermission-shopizer-backend"],
 
   "features": {
-    // Installs JDKs via SDKMAN: 11 stays the default (current) JDK, 21 (next LTS,
-    // target of the modernization work) is installed alongside it.
-    // Switch per shell with `sdk use java <21-version>` (`sdk list java | grep installed`),
-    // or permanently with `sdk default java <version>`.
+    // Installs the JDK via SDKMAN: 21 is the default (current) JDK.
     // ("version" cannot be "none" here: the feature then fails on `sdk default java none`.)
     "ghcr.io/devcontainers/features/java:1": {
-      "version": "11",
-      "additionalVersions": "21",
+      "version": "21",
       "jdkDistro": "ms"
     },
     "ghcr.io/devcontainers/features/node:1": {},

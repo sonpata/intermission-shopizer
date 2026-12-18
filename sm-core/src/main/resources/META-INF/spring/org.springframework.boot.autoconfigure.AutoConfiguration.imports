@@ -1,0 +1,4 @@
+# Shopizer modules built for Spring Boot 2 register their auto-configuration in META-INF/spring.factories,
+# which Spring Boot 3 no longer reads for auto-configuration. Register them here instead.
+com.shopizer.modules.shipping.canadapost.autoconfigure.CanadaPostAutoConfiguration
+com.shopizer.search.autoconfigure.SearchAutoConfiguration

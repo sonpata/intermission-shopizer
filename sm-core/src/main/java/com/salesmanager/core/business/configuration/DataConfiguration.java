@@ -1,8 +1,12 @@
 package com.salesmanager.core.business.configuration;
 
+import java.net.URISyntaxException;
 import java.util.Properties;
 
-import javax.persistence.EntityManagerFactory;
+import javax.cache.CacheManager;
+import javax.cache.Caching;
+
+import jakarta.persistence.EntityManagerFactory;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.jdbc.DataSourceBuilder;
@@ -65,6 +69,20 @@ public class DataConfiguration {
     @Value("${db.maxPoolSize}")
     private int maxPoolSize;
 
+    /**
+     * JCache (JSR-107) cache manager backed by Ehcache 3. Shared by the Spring
+     * cache abstraction (serviceCacheManager) and the Hibernate second level cache.
+     */
+    @Bean(destroyMethod = "close")
+    public CacheManager jCacheManager() throws URISyntaxException {
+        ClassLoader classLoader = getClass().getClassLoader();
+        return Caching.getCachingProvider(EHCACHE_PROVIDER)
+                .getCacheManager(classLoader.getResource(EHCACHE_CONFIG).toURI(), classLoader);
+    }
+
+    private static final String EHCACHE_PROVIDER = "org.ehcache.jsr107.EhcacheCachingProvider";
+    private static final String EHCACHE_CONFIG = "spring/ehcache.xml";
+
     @Bean
     public HikariDataSource dataSource() {
     	HikariDataSource dataSource = DataSourceBuilder.create().type(HikariDataSource.class)
@@ -83,7 +101,7 @@ public class DataConfiguration {
     }
 
 	@Bean
-	public LocalContainerEntityManagerFactoryBean entityManagerFactory() {
+	public LocalContainerEntityManagerFactoryBean entityManagerFactory(CacheManager jCacheManager) {
 
 		HibernateJpaVendorAdapter vendorAdapter = new HibernateJpaVendorAdapter();
 		vendorAdapter.setGenerateDdl(true);
@@ -91,7 +109,10 @@ public class DataConfiguration {
 		LocalContainerEntityManagerFactoryBean factory = new LocalContainerEntityManagerFactoryBean();
 		factory.setJpaVendorAdapter(vendorAdapter);
 		factory.setPackagesToScan("com.salesmanager.core.model");
-		factory.setJpaProperties(additionalProperties());
+		Properties properties = additionalProperties();
+		properties.put("hibernate.javax.cache.cache_manager", jCacheManager);
+		properties.put("hibernate.session_factory.interceptor", new ZeroIdTransientInterceptor());
+		factory.setJpaProperties(properties);
 		factory.setDataSource(dataSource());
 		return factory;
 	}
@@ -105,11 +126,11 @@ public class DataConfiguration {
         hibernateProperties.setProperty("hibernate.show_sql", showSql);
         hibernateProperties.setProperty("hibernate.cache.use_second_level_cache", "true");
         hibernateProperties.setProperty("hibernate.cache.use_query_cache", "true");
-        hibernateProperties.setProperty("hibernate.cache.region.factory_class", "org.hibernate.cache.ehcache.EhCacheRegionFactory");
+        hibernateProperties.setProperty("hibernate.cache.region.factory_class", "jcache");
+        hibernateProperties.setProperty("hibernate.javax.cache.missing_cache_strategy", "create");
         hibernateProperties.setProperty("hibernate.connection.CharSet", "utf8");
         hibernateProperties.setProperty("hibernate.connection.characterEncoding", "utf8");
         hibernateProperties.setProperty("hibernate.connection.useUnicode", "true");
-        hibernateProperties.setProperty("hibernate.id.new_generator_mappings", "false"); //unless you run on a new schema
         hibernateProperties.setProperty("hibernate.generate_statistics", "false");
         // hibernateProperties.setProperty("hibernate.globally_quoted_identifiers", "true");
         return hibernateProperties;

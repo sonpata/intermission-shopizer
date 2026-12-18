@@ -3,9 +3,9 @@ package com.salesmanager.core.business.repositories.catalog.category;
 import java.util.Date;
 import java.util.List;
 
-import javax.persistence.EntityManager;
-import javax.persistence.PersistenceContext;
-import javax.persistence.Query;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.PersistenceContext;
+import jakarta.persistence.Query;
 
 import com.salesmanager.core.model.catalog.category.Category;
 import com.salesmanager.core.model.merchant.MerchantStore;
@@ -54,7 +54,7 @@ public class CategoryRepositoryImpl implements CategoryRepositoryCustom {
 		if (store == null) {
 			if (category == null) {
 				//query.from(qCategory)
-				queryBuilder.append(" where c.parent IsNull ");
+				queryBuilder.append(" where c.parent is null ");
 					//.where(qCategory.parent.isNull())
 					//.orderBy(qCategory.sortOrder.asc(),qCategory.id.desc());
 			} else {
@@ -66,7 +66,7 @@ public class CategoryRepositoryImpl implements CategoryRepositoryCustom {
 		} else {
 			if (category == null) {
 				//query.from(qCategory)
-				queryBuilder.append(" where c.parent IsNull and cm.id=:mid ");
+				queryBuilder.append(" where c.parent is null and cm.id=:mid ");
 					//.where(qCategory.parent.isNull()
 					//	.and(qCategory.merchantStore.eq(store)))
 					//.orderBy(qCategory.sortOrder.asc(),qCategory.id.desc());
