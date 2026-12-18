@@ -66,8 +66,9 @@ an Azure login (OIDC is the usual approach).
 - **JWT_SECRET (fixed).** The `azure` profile loads `authentication.properties`, which needs
   `JWT_SECRET`. It is now an App Service setting, passed as a secure parameter.
 - **Hibernate dialect.** The `azure` profile uses `MySQLDialect`. Hibernate 6 no longer ships
-  `MySQL5InnoDBDialect`, which the other profiles still reference, so they fail to start with a
-  `ClassNotFoundException`. This is a latent problem in those profiles and is not fixed here.
+  `MySQL5InnoDBDialect`, which the other profiles still reference. The class is absent from
+  Hibernate 6.6.53 (checked in the jar), so those profiles would fail with a `ClassNotFoundException`.
+  I observed this only under `azure`, not under the other profiles. Not fixed here.
 - **Blob and ACS still use connection strings** stored as app settings. Moving them to Key
   Vault references or managed-identity RBAC would remove those secrets.
 - **Schema management.** The `azure` profile keeps `hibernate.hbm2ddl.auto=update` like the

@@ -33,11 +33,13 @@ param mysqlAdminPrincipalName string
 param tenantId string = tenant().tenantId
 
 @secure()
-@description('Shopizer secretKey, 16 digits')
+@minLength(16)
+@description('Shopizer secretKey, at least 16 characters (SHOPIZER_SECRET_KEY)')
 param shopizerSecretKey string
 
 @secure()
-@description('JWT signing secret (JWT_SECRET)')
+@minLength(32)
+@description('JWT signing secret, at least 32 characters (JWT_SECRET)')
 param jwtSecret string
 
 param tags object = {

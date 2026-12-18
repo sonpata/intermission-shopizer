@@ -88,7 +88,7 @@ jobs:
             bicep build infra/modules/app.bicep --stdout > /dev/null
       - run:
           name: Compile parameter file
-          command: SHOPIZER_SECRET_KEY=0000000000000000 JWT_SECRET=ci-placeholder bicep build-params infra/main.bicepparam --stdout > /dev/null
+          command: SHOPIZER_SECRET_KEY=0000000000000000 JWT_SECRET=ci-placeholder-jwt-secret-000000000000 bicep build-params infra/main.bicepparam --stdout > /dev/null
 
 # Orchestrate our job run sequence
 workflows:
