@@ -109,6 +109,41 @@ To build and run manually without the script:
 	$ cd sm-shop
 	$ ../mvnw spring-boot:run
 
+### Azure Blob Storage and Azure Communication Services Email
+
+Files (product images, static content, downloads) and emails can be handled by Azure
+instead of the local defaults. This replaces the former AWS S3 (`aws`) and SES (`ses`) options.
+
+| Property | Purpose |
+|----------|---------|
+| `config.cms.method=azure` | Store files in Azure Blob Storage |
+| `config.cms.azure.container` | Container name, `shopizer` when empty. The container must exist. |
+| `config.cms.azure.endpoint` | `https://ACCOUNT.blob.core.windows.net`, needed without connection string |
+| `config.cms.contentUrl` | Public URL of the files, `https://ACCOUNT.blob.core.windows.net/CONTAINER` or a CDN in front of it |
+| `config.emailSender=azure` | Send emails with Azure Communication Services |
+| `config.emailSender.azure.endpoint` | `https://RESOURCE.communication.azure.com`, needed without connection string |
+| `config.emailSender.azure.senderAddress` | MailFrom address of a verified domain. When empty, the email address of the store is the sender and must be such an address. |
+
+Credentials come from the environment variables `AZURE_STORAGE_CONNECTION_STRING` and
+`AZURE_COMMUNICATION_CONNECTION_STRING`. Without them the endpoint is used with
+`DefaultAzureCredential`, e.g. a managed identity having the role *Storage Blob Data Contributor*
+and, for emails, a role allowing to send with the Communication Services resource.
+
+Azure has no public access per file as S3 had. To serve files directly from the storage
+account, allow public access on the account and the container:
+
+	$ az storage account update -n ACCOUNT -g GROUP --allow-blob-public-access true
+	$ az storage container create -n CONTAINER --account-name ACCOUNT --public-access blob
+
+This makes every file of the container readable by anyone who knows its URL.
+
+Blob names are the same as the S3 keys, existing files can be copied as they are:
+
+	$ azcopy copy 'https://s3.REGION.amazonaws.com/BUCKET/*' 'https://ACCOUNT.blob.core.windows.net/CONTAINER' --recursive
+
+To run the Blob Storage tests, start [Azurite](https://github.com/Azure/Azurite) (or use a
+storage account) and set `AZURE_STORAGE_TEST_CONNECTION_STRING`; they are skipped otherwise.
+
 2. Shopizer admin
 
 Form compiling and running Shopizer admin consult the repo README file

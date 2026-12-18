@@ -14,7 +14,6 @@ public interface ContentAssetsManager extends AssetsManager, FileGet, FilePut, F
     public static final char UNIX_SEPARATOR = '/';
     public static final char WINDOWS_SEPARATOR = '\\';
     public static String DEFAULT_BUCKET_NAME = "shopizer";
-    public static String DEFAULT_REGION_NAME = "us-east-1";
     public static final String ROOT_NAME = "files";
 
     CMSManager getCmsManager();

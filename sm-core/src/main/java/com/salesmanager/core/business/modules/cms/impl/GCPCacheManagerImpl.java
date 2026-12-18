@@ -4,7 +4,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
 /**
- * Interaction with GCP (Google Cloud Platform) with AWS S3
+ * Interaction with GCP (Google Cloud Platform) Cloud Storage
  * https://cloud.google.com/storage/docs/uploading-objects#storage-upload-object-java
  * 
  * @author carlsamson

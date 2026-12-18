@@ -70,6 +70,10 @@
 		<drools.version>7.32.0.Final</drools.version>
 		<google-client-maps-services-version>0.1.6</google-client-maps-services-version>
 		<jwt.version>0.8.0</jwt.version>
+		<azure-sdk-bom.version>1.3.10</azure-sdk-bom.version>
+		<!-- Override the Spring Boot versions, too old for the Azure SDK -->
+		<netty.version>4.2.19.Final</netty.version>
+		<reactor-bom.version>2025.0.7</reactor-bom.version>
 
 
 		<!-- api documentation -->
@@ -270,18 +274,13 @@
 				</exclusions>
 			</dependency>
 
-			<!-- https://mvnrepository.com/artifact/com.amazonaws/aws-java-sdk-s3 -->
+			<!-- azure blob storage, communication services email and identity -->
 			<dependency>
-				<groupId>com.amazonaws</groupId>
-				<artifactId>aws-java-sdk-s3</artifactId>
-				<version>1.11.640</version>
-			</dependency>
-
-			<!-- https://mvnrepository.com/artifact/com.amazonaws/aws-java-sdk-ses -->
-			<dependency>
-				<groupId>com.amazonaws</groupId>
-				<artifactId>aws-java-sdk-ses</artifactId>
-				<version>1.11.640</version>
+				<groupId>com.azure</groupId>
+				<artifactId>azure-sdk-bom</artifactId>
+				<version>${azure-sdk-bom.version}</version>
+				<type>pom</type>
+				<scope>import</scope>
 			</dependency>
 
 			<!-- google cloud storage -->

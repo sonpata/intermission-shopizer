@@ -14,7 +14,7 @@ public class EmailComponent implements HtmlEmailSender {
   private EmailModule defaultEmailSender;
 
   @Inject
-  private EmailModule sesEmailSender;
+  private EmailModule azureEmailSender;
 
   @Override
   public void send(Email email) throws Exception {
@@ -23,8 +23,8 @@ public class EmailComponent implements HtmlEmailSender {
         case "default": 
           defaultEmailSender.send(email);
             break; 
-        case "ses": 
-          sesEmailSender.send(email);
+        case "azure": 
+          azureEmailSender.send(email);
             break; 
         default: 
             throw new Exception("No email implementation for " + emailSender); 
@@ -39,8 +39,8 @@ public class EmailComponent implements HtmlEmailSender {
         case "default": 
           defaultEmailSender.setEmailConfig(emailConfig);
             break; 
-        case "ses": 
-          sesEmailSender.setEmailConfig(emailConfig);
+        case "azure": 
+          azureEmailSender.setEmailConfig(emailConfig);
             break; 
         default: 
  
