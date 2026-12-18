@@ -36,6 +36,10 @@ param tenantId string = tenant().tenantId
 @description('Shopizer secretKey, 16 digits')
 param shopizerSecretKey string
 
+@secure()
+@description('JWT signing secret (JWT_SECRET)')
+param jwtSecret string
+
 param tags object = {
   application: 'shopizer'
 }
@@ -119,6 +123,7 @@ module app 'modules/app.bicep' = {
     blobConnectionString: 'DefaultEndpointsProtocol=https;AccountName=${storageAccount.name};AccountKey=${storageAccount.listKeys().keys[0].value};EndpointSuffix=${environment().suffixes.storage}'
     acsConnectionString: acs.listKeys().primaryConnectionString
     shopizerSecretKey: shopizerSecretKey
+    jwtSecret: jwtSecret
     tags: tags
   }
 }

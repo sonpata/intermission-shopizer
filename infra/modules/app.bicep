@@ -41,6 +41,10 @@ param acsConnectionString string
 @description('Shopizer secretKey (16 digits), read by shopizer-core.properties as SHOPIZER_SECRET_KEY')
 param shopizerSecretKey string
 
+@secure()
+@description('JWT signing secret, read by authentication.properties as JWT_SECRET')
+param jwtSecret string
+
 param tags object = {}
 
 resource plan 'Microsoft.Web/serverfarms@2023-12-01' = {
@@ -104,6 +108,10 @@ resource app 'Microsoft.Web/sites@2023-12-01' = {
         {
           name: 'SHOPIZER_SECRET_KEY'
           value: shopizerSecretKey
+        }
+        {
+          name: 'JWT_SECRET'
+          value: jwtSecret
         }
         {
           name: 'config.cms.method'

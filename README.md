@@ -103,6 +103,9 @@ and creates that file with random values on first use:
 | `SHOPIZER_ADMIN_PASSWORD` | no | Password of the default admin, used when it is created. If unset, a random one is generated and logged once. |
 | `ELASTICSEARCH_PASSWORD`, `SEARCH_PASSWORD`, `ELASTICSEARCH_PROXY_PASSWORD`, `MAIL_PASSWORD`, `VAULT_TOKEN`, `RECAPTCHA_SECRET_KEY`, `GOOGLE_MAPS_API_KEY`, `FACEBOOK_APP_SECRET`, `FACEBOOK_APP_ACCESS_TOKEN` | no | Only needed for the matching integration. |
 
+With the `azure` Spring profile the database is Azure Database for MySQL, accessed without a
+password through the app's managed identity. `DB_PASSWORD` is not used there. See `infra/README.md`.
+
 Existing databases keep their stored admin password. Configuration values encrypted with the
 old default key (`7070200000000007`) can still be read by setting `SHOPIZER_SECRET_KEY` to that
 value. Re-saving them re-encrypts them with the new format.

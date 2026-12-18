@@ -23,7 +23,8 @@ Everything the `azure` Spring profile needs, as Bicep:
 ## Deploy
 
 Prerequisites: Azure CLI with Bicep (`az bicep install`), an Entra group for the MySQL
-administrators, and the Shopizer secret key (16 digits).
+administrators, the Shopizer secret key (16 digits) and a JWT signing secret. Both secrets are
+read from the environment and are never written to the repository.
 
 ```bash
 az group create -n rg-shopizer -l canadacentral
@@ -32,6 +33,7 @@ az group create -n rg-shopizer -l canadacentral
 az bicep lint --file infra/main.bicep
 az bicep build --file infra/main.bicep --stdout > /dev/null
 export SHOPIZER_SECRET_KEY=<16 digits>
+export JWT_SECRET=<random value, at least 32 characters>
 
 # 2. Validate against Azure: preview only, nothing is changed
 az deployment group what-if -g rg-shopizer -f infra/main.bicep -p infra/main.bicepparam
@@ -59,9 +61,13 @@ an Azure login (OIDC is the usual approach).
 
 ## Known issues and follow-ups
 
-- **Image base is out of date.** `sm-shop/Dockerfile` uses a Java 11 base image
-  (`adoptopenjdk/openjdk11-openj9`), but the project now targets Java 21, so the jar will not run
-  on it. The App Service deployment depends on this image; switch the base to a Java 21 image.
+- **Image base (fixed, not built here).** `sm-shop/Dockerfile` now uses `eclipse-temurin:21-jre`
+  to match the Java 21 build. The image has not been built or run in this environment.
+- **JWT_SECRET (fixed).** The `azure` profile loads `authentication.properties`, which needs
+  `JWT_SECRET`. It is now an App Service setting, passed as a secure parameter.
+- **Hibernate dialect.** The `azure` profile uses `MySQLDialect`. Hibernate 6 no longer ships
+  `MySQL5InnoDBDialect`, which the other profiles still reference, so they fail to start with a
+  `ClassNotFoundException`. This is a latent problem in those profiles and is not fixed here.
 - **Blob and ACS still use connection strings** stored as app settings. Moving them to Key
   Vault references or managed-identity RBAC would remove those secrets.
 - **Schema management.** The `azure` profile keeps `hibernate.hbm2ddl.auto=update` like the
