@@ -50,6 +50,18 @@ connection steps in its header.
 mysql -h <mysqlServerFqdn output> ... < infra/db/create-entra-app-user.sql
 ```
 
+After the deployment, two more one-time steps are needed:
+
+1. **Grant the MySQL Entra lookup identity directory-read permissions.** The identity
+   `<namePrefix>-mysql-entra-id` (see the deployment) needs Microsoft Graph application permissions
+   so the server can resolve Entra principals. The exact permission set is in Microsoft's Entra
+   setup guide for MySQL Flexible Server; I have not verified it. Grant admin consent in Entra ID.
+2. **Run the SQL** in `infra/db/create-entra-app-user.sql` as the Entra administrator (above).
+
+Email: the sender address is set per store in the Shopizer admin (the `fromEmail` of each
+message). With the Azure-managed domain, the sender must use that domain. Copy the managed domain
+shown in the Azure portal under the Email Communication Service's Domains, not an arbitrary address.
+
 The app image `shopizerecomm/shopizer:3.2.7` must be built from the current code (Java 21).
 See "Known issues" below.
 
@@ -62,7 +74,9 @@ an Azure login (OIDC is the usual approach).
 ## Known issues and follow-ups
 
 - **Image base (fixed, not built here).** `sm-shop/Dockerfile` now uses `eclipse-temurin:21-jre`
-  to match the Java 21 build. The image has not been built or run in this environment.
+  to match the Java 21 build. The image has not been built or run in this environment. The
+  Dockerfile still copies `SALESMANAGER.h2.db` into the image. That is the image's default H2
+  database, and the `azure` profile does not use it.
 - **JWT_SECRET (fixed).** The `azure` profile loads `authentication.properties`, which needs
   `JWT_SECRET`. It is now an App Service setting, passed as a secure parameter.
 - **Hibernate dialect.** The `azure` profile uses `MySQLDialect`. Hibernate 6 no longer ships
@@ -73,10 +87,13 @@ an Azure login (OIDC is the usual approach).
   Vault references or managed-identity RBAC would remove those secrets.
 - **Schema management.** The `azure` profile keeps `hibernate.hbm2ddl.auto=update` like the
   other profiles. A migration tool would be safer for production.
+- **MySQL Entra administrator (addressed, unverified).** The administrator resource now uses
+  `identityResourceId` set to the dedicated `<namePrefix>-mysql-entra-id` identity, which the
+  server also has. The property set matches Microsoft's `2023-12-30` reference. Whether the
+  deployment needs more than this is unverified.
 - **Unverified in this environment.** The Bicep CLI could not be installed here, so the
-  templates have not been compiled or checked by `what-if` against Azure. Check these first when
-  you run the commands above: the MySQL Entra admin resource (it may need an `identityResourceId`
-  depending on the API version), and the private DNS zone name for the private MySQL endpoint.
+  templates have not been compiled or checked by `what-if` against Azure. Also unverified: the
+  private DNS zone name for the private MySQL endpoint, and the Graph permission set above.
 - The `azure` profile is Spring-side only. The Java build compiles with the new dependency
   (`azure-identity-extensions` 1.3.1). A live connection test needs an Azure MySQL server, which
   was not available here.

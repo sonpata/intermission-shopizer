@@ -29,6 +29,9 @@ param adminPrincipalName string
 @description('Entra tenant ID')
 param tenantId string
 
+@description('User-assigned identity the server uses for Microsoft Entra lookups (administrator validation)')
+param entraLookupIdentityId string
+
 @description('Local administrator login name. Required by the API but unusable: password auth is disabled')
 param administratorLogin string = 'shopizeradmin'
 
@@ -41,6 +44,12 @@ resource server 'Microsoft.DBforMySQL/flexibleServers@2023-12-30' = {
   sku: {
     name: 'Standard_B1ms'
     tier: 'Burstable'
+  }
+  identity: {
+    type: 'UserAssigned'
+    userAssignedIdentities: {
+      '${entraLookupIdentityId}': {}
+    }
   }
   properties: {
     version: '8.0.21'
@@ -75,6 +84,7 @@ resource entraAdmin 'Microsoft.DBforMySQL/flexibleServers/administrators@2023-12
     login: adminPrincipalName
     sid: adminObjectId
     tenantId: tenantId
+    identityResourceId: entraLookupIdentityId
   }
 }
 

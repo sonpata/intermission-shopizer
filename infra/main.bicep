@@ -64,6 +64,14 @@ module network 'modules/network.bicep' = {
   }
 }
 
+// Identity the MySQL server uses for Entra lookups. Separate from the app identity.
+// It needs Microsoft Graph directory-read permissions granted once after deployment (see infra/README.md).
+resource mysqlEntraIdentity 'Microsoft.ManagedIdentity/userAssignedIdentities@2023-01-31' = {
+  name: '${namePrefix}-mysql-entra-id'
+  location: location
+  tags: tags
+}
+
 module mysql 'modules/mysql.bicep' = {
   name: 'mysql'
   params: {
@@ -75,6 +83,7 @@ module mysql 'modules/mysql.bicep' = {
     adminObjectId: mysqlAdminObjectId
     adminPrincipalName: mysqlAdminPrincipalName
     tenantId: tenantId
+    entraLookupIdentityId: mysqlEntraIdentity.id
     tags: tags
   }
   dependsOn: [
