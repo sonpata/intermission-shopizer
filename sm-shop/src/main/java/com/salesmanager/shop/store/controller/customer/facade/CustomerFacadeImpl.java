@@ -15,7 +15,6 @@ import javax.inject.Inject;
 import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.lang3.Validate;
-import org.jgroups.util.UUID;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -82,6 +81,7 @@ import com.salesmanager.shop.populator.customer.ReadableCustomerReviewPopulator;
 import com.salesmanager.shop.store.api.exception.ConversionRuntimeException;
 import com.salesmanager.shop.store.api.exception.ResourceNotFoundException;
 import com.salesmanager.shop.store.api.exception.ServiceRuntimeException;
+import com.salesmanager.shop.store.security.services.CredentialsService;
 import com.salesmanager.shop.utils.EmailTemplatesUtils;
 import com.salesmanager.shop.utils.EmailUtils;
 import com.salesmanager.shop.utils.ImageFilePath;
@@ -142,6 +142,9 @@ public class CustomerFacadeImpl implements CustomerFacade {
 
   @Inject
   private PasswordEncoder passwordEncoder;
+
+  @Inject
+  private CredentialsService credentialsService;
 
   @Inject
   private EmailService emailService;
@@ -404,7 +407,7 @@ public class CustomerFacadeImpl implements CustomerFacade {
         customer.setNick(userName);
       }
       if (StringUtils.isBlank(customer.getPassword())) {
-        String password = new String(UUID.generateRandomBytes());
+        String password = credentialsService.generatePassword(store, store.getDefaultLanguage());
         String encodedPassword = passwordEncoder.encode(password);
         customer.setPassword(encodedPassword);
       }
@@ -646,7 +649,7 @@ public class CustomerFacadeImpl implements CustomerFacade {
 
     String password = customer.getPassword();
     if (StringUtils.isBlank(password)) {
-      password = new String(UUID.generateRandomBytes());
+      password = credentialsService.generatePassword(store, store.getDefaultLanguage());
       customer.setPassword(password);
     }
 
@@ -706,7 +709,7 @@ public class CustomerFacadeImpl implements CustomerFacade {
 
     String password = customer.getPassword();
     if (StringUtils.isBlank(password)) {
-      password = new String(UUID.generateRandomBytes());
+      password = credentialsService.generatePassword(store, store.getDefaultLanguage());
       customer.setPassword(password);
     }
 
@@ -861,7 +864,7 @@ public class CustomerFacadeImpl implements CustomerFacade {
   public void resetPassword(Customer customer, MerchantStore store, Language language) {
 
 
-    String password = new String(UUID.generateRandomBytes());
+    String password = credentialsService.generatePassword(store, store.getDefaultLanguage());
     String encodedPassword = passwordEncoder.encode(password);
 
     customer.setPassword(encodedPassword);

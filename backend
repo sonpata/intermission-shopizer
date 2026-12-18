@@ -10,6 +10,7 @@ SHOP_DIR="$ROOT_DIR/sm-shop"
 RUN_DIR="$ROOT_DIR/.backend"
 PID_FILE="$RUN_DIR/backend.pid"
 LOG_FILE="$RUN_DIR/backend.log"
+SECRETS_FILE="$RUN_DIR/secrets.env"
 DB_PROPS="$SHOP_DIR/src/main/resources/database.properties"
 DB_PROPS_TEMPLATE="$SHOP_DIR/src/main/resources/profiles/docker/database.properties"
 STOP_TIMEOUT=30
@@ -44,6 +45,37 @@ ensure_db_props() {
   fi
 }
 
+random_base64() {
+  head -c "$1" /dev/urandom | base64 | tr -d '\n'
+}
+
+# Local development only: creates random secrets once and keeps them in the git-ignored
+# .backend directory. Variables that are already set in the environment take precedence.
+load_secrets() {
+  if [[ ! -f "$SECRETS_FILE" ]]; then
+    mkdir -p "$RUN_DIR"
+    (umask 077 && cat >"$SECRETS_FILE" <<EOF
+SHOPIZER_ENCRYPTION_KEY=$(random_base64 32)
+SHOPIZER_JWT_SECRET=$(random_base64 64)
+SHOPIZER_ADMIN_PASSWORD=$(random_base64 18)
+EOF
+    )
+    echo "Created random development secrets in .backend/secrets.env"
+  fi
+
+  local line name value
+  while IFS= read -r line; do
+    name="${line%%=*}" value="${line#*=}"
+    if [[ "$name" == SHOPIZER_* && -z "${!name:-}" ]]; then
+      export "$name=$value"
+    fi
+  done <"$SECRETS_FILE"
+
+  # Login of the H2 demo database in sm-shop/SALESMANAGER.h2.db, not a secret.
+  export SHOPIZER_DB_USER="${SHOPIZER_DB_USER:-test}"
+  export SHOPIZER_DB_PASSWORD="${SHOPIZER_DB_PASSWORD:-password}"
+}
+
 cmd_install() {
   cd "$ROOT_DIR"
   ./mvnw clean install "$@"
@@ -56,6 +88,7 @@ cmd_start() {
   fi
   ensure_db_props
   mkdir -p "$RUN_DIR"
+  load_secrets
 
   # Job control puts the background job in its own process group, so stop
   # can terminate Maven and the forked application JVM together.

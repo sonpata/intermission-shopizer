@@ -20,7 +20,7 @@
 	<parent>
 		<groupId>org.springframework.boot</groupId>
 		<artifactId>spring-boot-starter-parent</artifactId>
-		<version>2.5.12</version>
+		<version>2.5.15</version>
 	</parent>
 
 	<modules>
@@ -45,35 +45,57 @@
 
 		<!-- TODO replace with starter -->
 		<elasticsearch.version>7.5.2</elasticsearch.version>
-		<guava.version>27.1-jre</guava.version>
-		<commons-lang.version>3.5</commons-lang.version>
-		<commons-io.version>2.7</commons-io.version>
-		<commons-collections4.version>4.1</commons-collections4.version>
-		<commons-validator.version>1.5.1</commons-validator.version>
-		<commons-fileupload>1.3.3</commons-fileupload>
+		<guava.version>33.8.0-jre</guava.version>
+		<commons-lang.version>3.22.0</commons-lang.version>
+		<commons-io.version>2.22.0</commons-io.version>
+		<commons-collections4.version>4.6.0</commons-collections4.version>
+		<commons-validator.version>1.11.0</commons-validator.version>
+		<commons-fileupload>1.6.0</commons-fileupload>
 		<org.mapstruct.version>1.3.0.Final</org.mapstruct.version>
 
-		<org.apache.httpcomponent.version>4.5.2</org.apache.httpcomponent.version>
+		<org.apache.httpcomponent.version>4.5.14</org.apache.httpcomponent.version>
 		<javax.inject.version>1</javax.inject.version>
 		<javax.el.version>2.2.4</javax.el.version>
 		<javax.servlet-api-version>3.0.1</javax.servlet-api-version>
 		<javax.annotation>1.3.2</javax.annotation>
 		<infinispan.version>9.4.18.Final</infinispan.version>
 		<infinispan.tree.version>9.4.18.Final</infinispan.tree.version>
-		<mysql-jdbc-version>8.0.21</mysql-jdbc-version>
+		<mysql-jdbc-version>8.4.0</mysql-jdbc-version>
 		<oracle.version>18.3.0.0</oracle.version>
 		<postgresql.version>42.2.18</postgresql.version>
 		<simple-json-version>1.1.1</simple-json-version>
-		<jackson-version-databind>2.13.4.1</jackson-version-databind>
-		<jackson-version>2.13.4</jackson-version>
 		<geoip2.version>2.7.0</geoip2.version>
-		<drools.version>7.32.0.Final</drools.version>
+		<drools.version>7.74.1.Final</drools.version>
 		<google-client-maps-services-version>0.1.6</google-client-maps-services-version>
-		<jwt.version>0.8.0</jwt.version>
+		<!-- patched versions of libraries managed by spring boot -->
+		<jackson-bom.version>2.18.13</jackson-bom.version>
+		<spring-framework.version>5.3.39</spring-framework.version>
+		<spring-security.version>5.8.16</spring-security.version>
+		<tomcat.version>9.0.125</tomcat.version>
+		<logback.version>1.2.13</logback.version>
+		<snakeyaml.version>1.33</snakeyaml.version>
+		<freemarker.version>2.3.35</freemarker.version>
+		<json-path.version>2.9.0</json-path.version>
+		<json-smart.version>2.6.1</json-smart.version>
+		<log4j2.version>2.26.1</log4j2.version>
+
+		<!-- patched versions of transitive libraries -->
+		<xstream.version>1.4.21</xstream.version>
+		<protobuf.version>3.25.9</protobuf.version>
+		<jsoup.version>1.24.1</jsoup.version>
+		<plexus-utils.version>3.7.0</plexus-utils.version>
+		<ant.version>1.10.18</ant.version>
+		<commons-beanutils.version>1.11.0</commons-beanutils.version>
+		<google-oauth-client.version>1.40.0</google-oauth-client.version>
+		<commons-compress.version>1.28.0</commons-compress.version>
+		<classgraph.version>4.8.184</classgraph.version>
+		<okio.version>1.17.6</okio.version>
+
+		<jwt.version>0.13.0</jwt.version>
 
 
 		<!-- api documentation -->
-		<swagger.version>2.9.2</swagger.version>
+		<swagger.version>2.10.5</swagger.version>
 
 		<!-- jacoco coverage -->
 		<coverage.lines>.30</coverage.lines>
@@ -136,28 +158,20 @@
 
 			<dependency>
 				<groupId>io.jsonwebtoken</groupId>
-				<artifactId>jjwt</artifactId>
+				<artifactId>jjwt-api</artifactId>
+				<version>${jwt.version}</version>
+			</dependency>
+			<dependency>
+				<groupId>io.jsonwebtoken</groupId>
+				<artifactId>jjwt-impl</artifactId>
+				<version>${jwt.version}</version>
+			</dependency>
+			<dependency>
+				<groupId>io.jsonwebtoken</groupId>
+				<artifactId>jjwt-jackson</artifactId>
 				<version>${jwt.version}</version>
 			</dependency>
 
-			<!-- Jackson JSON Processor -->
-			<dependency>
-				<groupId>com.fasterxml.jackson.core</groupId>
-				<artifactId>jackson-databind</artifactId>
-				<version>${jackson-version-databind}</version>
-			</dependency>
-
-			<dependency>
-				<groupId>com.fasterxml.jackson.core</groupId>
-				<artifactId>jackson-core</artifactId>
-				<version>${jackson-version}</version>
-			</dependency>
-
-			<dependency>
-				<groupId>com.fasterxml.jackson.core</groupId>
-				<artifactId>jackson-annotations</artifactId>
-				<version>${jackson-version}</version>
-			</dependency>
 
 			<!-- https://mvnrepository.com/artifact/javax.mail/mail -->
 			<dependency>
@@ -174,8 +188,8 @@
 			</dependency>
 
 			<dependency>
-				<groupId>mysql</groupId>
-				<artifactId>mysql-connector-java</artifactId>
+				<groupId>com.mysql</groupId>
+				<artifactId>mysql-connector-j</artifactId>
 				<version>${mysql-jdbc-version}</version>
 			</dependency>
 
@@ -274,14 +288,14 @@
 			<dependency>
 				<groupId>com.amazonaws</groupId>
 				<artifactId>aws-java-sdk-s3</artifactId>
-				<version>1.11.640</version>
+				<version>1.12.797</version>
 			</dependency>
 
 			<!-- https://mvnrepository.com/artifact/com.amazonaws/aws-java-sdk-ses -->
 			<dependency>
 				<groupId>com.amazonaws</groupId>
 				<artifactId>aws-java-sdk-ses</artifactId>
-				<version>1.11.640</version>
+				<version>1.12.797</version>
 			</dependency>
 
 			<!-- google cloud storage -->
@@ -357,6 +371,11 @@
 
 			<dependency>
 				<groupId>io.springfox</groupId>
+				<artifactId>springfox-spring-webmvc</artifactId>
+				<version>${swagger.version}</version>
+			</dependency>
+			<dependency>
+				<groupId>io.springfox</groupId>
 				<artifactId>springfox-swagger-ui</artifactId>
 				<version>${swagger.version}</version>
 			</dependency>
@@ -367,6 +386,63 @@
 				<version>${javax.annotation}</version>
 			</dependency>
 
+
+			<!-- transitive libraries, managed here only to get security fixes -->
+			<dependency>
+				<groupId>com.thoughtworks.xstream</groupId>
+				<artifactId>xstream</artifactId>
+				<version>${xstream.version}</version>
+			</dependency>
+			<dependency>
+				<groupId>com.google.protobuf</groupId>
+				<artifactId>protobuf-java</artifactId>
+				<version>${protobuf.version}</version>
+			</dependency>
+			<dependency>
+				<groupId>com.google.protobuf</groupId>
+				<artifactId>protobuf-java-util</artifactId>
+				<version>${protobuf.version}</version>
+			</dependency>
+			<dependency>
+				<groupId>org.jsoup</groupId>
+				<artifactId>jsoup</artifactId>
+				<version>${jsoup.version}</version>
+			</dependency>
+			<dependency>
+				<groupId>org.codehaus.plexus</groupId>
+				<artifactId>plexus-utils</artifactId>
+				<version>${plexus-utils.version}</version>
+			</dependency>
+			<dependency>
+				<groupId>org.apache.ant</groupId>
+				<artifactId>ant</artifactId>
+				<version>${ant.version}</version>
+			</dependency>
+			<dependency>
+				<groupId>org.apache.commons</groupId>
+				<artifactId>commons-compress</artifactId>
+				<version>${commons-compress.version}</version>
+			</dependency>
+			<dependency>
+				<groupId>commons-beanutils</groupId>
+				<artifactId>commons-beanutils</artifactId>
+				<version>${commons-beanutils.version}</version>
+			</dependency>
+			<dependency>
+				<groupId>com.google.oauth-client</groupId>
+				<artifactId>google-oauth-client</artifactId>
+				<version>${google-oauth-client.version}</version>
+			</dependency>
+			<dependency>
+				<groupId>com.squareup.okio</groupId>
+				<artifactId>okio</artifactId>
+				<version>${okio.version}</version>
+			</dependency>
+			<dependency>
+				<groupId>io.github.classgraph</groupId>
+				<artifactId>classgraph</artifactId>
+				<version>${classgraph.version}</version>
+			</dependency>
 		</dependencies>
 
 	</dependencyManagement>
@@ -441,8 +517,8 @@
 		<!-- Elastic search TODO replace with starter-->
 
 		<dependency>
-			<groupId>mysql</groupId>
-			<artifactId>mysql-connector-java</artifactId>
+			<groupId>com.mysql</groupId>
+			<artifactId>mysql-connector-j</artifactId>
 		</dependency>
 
 		<!-- oracle -->

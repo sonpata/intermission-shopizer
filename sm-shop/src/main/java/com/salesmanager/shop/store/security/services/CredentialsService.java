@@ -20,8 +20,7 @@ public interface CredentialsService {
 	 * @param store
 	 * @param language
 	 * @return
-	 * @throws CredentialsException
 	 */
-	String generatePassword(MerchantStore store, Language language) throws CredentialsException;
+	String generatePassword(MerchantStore store, Language language);
 
 }

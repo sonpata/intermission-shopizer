@@ -1,10 +1,12 @@
 package com.salesmanager.shop.store.security.services;
 
 import org.apache.commons.lang3.StringUtils;
+import org.passay.CharacterData;
 import org.passay.CharacterRule;
 import org.passay.EnglishCharacterData;
 import org.passay.LengthRule;
 import org.passay.PasswordData;
+import org.passay.PasswordGenerator;
 import org.passay.PasswordValidator;
 import org.passay.RuleResult;
 
@@ -17,6 +19,21 @@ import com.salesmanager.core.model.reference.language.Language;
  *
  */
 public class CredentialsServiceImpl implements CredentialsService {
+
+	private static final int GENERATED_PASSWORD_LENGTH = 12;
+
+	// subset of EnglishCharacterData.Special that is safe in HTML emails
+	private static final CharacterData GENERATED_SPECIAL = new CharacterData() {
+		@Override
+		public String getErrorCode() {
+			return EnglishCharacterData.Special.getErrorCode();
+		}
+
+		@Override
+		public String getCharacters() {
+			return "!#%*+-=?@_";
+		}
+	};
 
 	@Override
 	public void validateCredentials(String password, String repeatPassword, MerchantStore store, Language language)
@@ -50,9 +67,12 @@ public class CredentialsServiceImpl implements CredentialsService {
 	}
 
 	@Override
-	public String generatePassword(MerchantStore store, Language language) throws CredentialsException {
-		// TODO Auto-generated method stub
-		return null;
+	public String generatePassword(MerchantStore store, Language language) {
+		// PasswordGenerator uses SecureRandom
+		return new PasswordGenerator().generatePassword(GENERATED_PASSWORD_LENGTH,
+				new CharacterRule(EnglishCharacterData.Alphabetical, 1),
+				new CharacterRule(EnglishCharacterData.Digit, 1),
+				new CharacterRule(GENERATED_SPECIAL, 1));
 	}
 
 }

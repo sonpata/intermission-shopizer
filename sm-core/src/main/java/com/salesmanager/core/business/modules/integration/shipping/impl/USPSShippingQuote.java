@@ -423,7 +423,7 @@ public class USPSShippingQuote implements ShippingQuoteModule {
 			StringBuilder xmlbuffer = new StringBuilder().append(xmlheader.toString()).append(
 					xmldatabuffer.toString()).append(xmlfooter);
 
-			LOGGER.debug("USPS QUOTE REQUEST " + xmlbuffer.toString());
+			LOGGER.debug("USPS QUOTE REQUEST {}", xmldatabuffer);//without credentials
 			//HttpClient client = new HttpClient();
 			try(CloseableHttpClient httpclient = HttpClients.createDefault()) {
 			@SuppressWarnings("deprecation")

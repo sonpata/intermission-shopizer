@@ -38,7 +38,12 @@ Headless demo Available soon
 From the command line:
 
 ```
-docker run -p 8080:8080 shopizerecomm/shopizer:latest
+docker run -p 8080:8080 \
+ -e SHOPIZER_ENCRYPTION_KEY="$(openssl rand -base64 32)" \
+ -e SHOPIZER_JWT_SECRET="$(openssl rand -base64 64 | tr -d '\n')" \
+ -e SHOPIZER_ADMIN_PASSWORD=<choose one> \
+ -e SHOPIZER_DB_USER=shopizer -e SHOPIZER_DB_PASSWORD=<choose one> \
+ shopizerecomm/shopizer:latest
 ```
        
 2. Run the administration tool
@@ -107,7 +112,7 @@ To build and run manually without the script:
 
 	$ ./mvnw clean install
 	$ cd sm-shop
-	$ ../mvnw spring-boot:run
+	$ ../mvnw spring-boot:run        # needs the variables from "Secrets and encryption"
 
 2. Shopizer admin
 
@@ -126,6 +131,40 @@ Access the headless web application at: http://localhost:8080/swagger-ui.html
 
 The instructions above will let you run the application with default settings and configurations.
 Please read the instructions on how to connect to MySQL, configure an email server and configure other subsystems
+
+
+### Secrets and encryption:
+-------------------
+
+No secrets are stored in this repository. Set them as environment variables (or Java system
+properties); the application does not start while a required one is missing or too weak.
+
+| Variable | Required | What it is |
+|----------|----------|------------|
+| `SHOPIZER_ENCRYPTION_KEY` | yes | Encrypts payment and shipping credentials in the database (AES-256/GCM). Base64, 32 bytes: `openssl rand -base64 32` |
+| `SHOPIZER_JWT_SECRET` | yes | Signs the API tokens (HS512). Base64, at least 64 bytes: `openssl rand -base64 64 \| tr -d '\n'` |
+| `SHOPIZER_DB_USER`, `SHOPIZER_DB_PASSWORD` | docker, gcp and local database profiles | Database login. The cloud and mysql profiles still read `db.user` and `db.password` |
+| `SHOPIZER_ADMIN_PASSWORD` | no | Password of `admin@shopizer.com`, only used when an empty database is initialized. If it is not set, a random password is written to the log |
+| `SHOPIZER_ENCRYPTION_LEGACY_KEY` | only when upgrading | Former `secretKey` (16 characters), see below |
+| `SHOPIZER_MAIL_USERNAME`, `SHOPIZER_MAIL_PASSWORD` | no | Default SMTP login |
+| `SHOPIZER_SEARCH_USERNAME`, `SHOPIZER_SEARCH_PASSWORD` | no | OpenSearch login |
+| `SHOPIZER_RECAPTCHA_SECRET_KEY`, `SHOPIZER_RECAPTCHA_SITE_KEY` | no | reCAPTCHA keys |
+| `SHOPIZER_GOOGLE_MAPS_KEY` | no | Distance calculation (gcp and aws profiles) |
+
+`./backend start` creates random development secrets in `.backend/secrets.env` (git-ignored).
+The bundled demo database `sm-shop/SALESMANAGER.h2.db` is for local use only: its administrator is
+`admin@shopizer.com` with the password `password`.
+
+Upgrading an existing installation:
+
+1. Set `SHOPIZER_ENCRYPTION_LEGACY_KEY` to the `secretKey` used so far. Credentials encrypted by former
+   versions (AES-128/CBC) stay readable and are encrypted with AES-256/GCM when they are saved again.
+2. Replace the credentials of the payment and shipping providers and save them again, for every store.
+   The former default keys are public, so credentials encrypted with them must be considered known.
+3. Remove `SHOPIZER_ENCRYPTION_LEGACY_KEY`.
+
+All users have to log in again, because the new `SHOPIZER_JWT_SECRET` invalidates existing tokens.
+`/actuator` only serves `health` (without details) and `info`.
 
 
 ### Documentation:

@@ -1,48 +1,31 @@
 package com.salesmanager.shop.utils;
 
-import javax.crypto.Cipher;
-import javax.crypto.KeyGenerator;
-import javax.crypto.SecretKey;
+import java.nio.charset.StandardCharsets;
+import java.security.SecureRandom;
+import java.util.Base64;
 
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import com.salesmanager.core.business.modules.utils.AesGcmCipher;
 
+/**
+ * Creates opaque tokens with AES-256/GCM. The key is random and lives as long as the JVM.
+ */
 public class TokenizeTool {
-	
-	private final static String CIPHER = "AES/ECB/PKCS5Padding";
 
-	private static final Logger LOGGER = LoggerFactory.getLogger(TokenizeTool.class);
-	
-	private TokenizeTool(){}
-	
-	private static SecretKey key = null;
-	
-	static {
-		
-		try {
-			
-			KeyGenerator keygen = KeyGenerator.getInstance("DES");
-		    key = keygen.generateKey();
-			
-		} catch (Exception e) {
-			LOGGER.error("Cannot generate key",e);
-		}
-		
+	private static final byte[] AAD = "token".getBytes(StandardCharsets.US_ASCII);
 
+	private static final AesGcmCipher CIPHER = new AesGcmCipher(randomKey());
 
-		
-		
-	}
-	
+	private TokenizeTool() {}
+
 	public static String tokenizeString(String token) throws Exception {
-		
-		Cipher aes = Cipher.getInstance(CIPHER); 
-		aes.init(Cipher.ENCRYPT_MODE, key); 
-		byte[] ciphertext = aes.doFinal(token.getBytes()); 
-		
-		return new String(ciphertext);
-		
-		
+		byte[] encrypted = CIPHER.encrypt(token.getBytes(StandardCharsets.UTF_8), AAD);
+		return Base64.getUrlEncoder().withoutPadding().encodeToString(encrypted);
+	}
+
+	private static byte[] randomKey() {
+		byte[] key = new byte[AesGcmCipher.KEY_LENGTH_BYTES];
+		new SecureRandom().nextBytes(key);
+		return key;
 	}
 
 }

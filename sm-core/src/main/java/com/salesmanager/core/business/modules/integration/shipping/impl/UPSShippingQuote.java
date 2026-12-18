@@ -375,7 +375,7 @@ public class UPSShippingQuote implements ShippingQuoteModule {
 			
 
 
-			LOGGER.debug("UPS QUOTE REQUEST " + xmlbuffer.toString());
+			LOGGER.debug("UPS QUOTE REQUEST {}{}", xml, xmldatabuffer);//without credentials
 
 
 			try(CloseableHttpClient httpclient = HttpClients.createDefault()) {

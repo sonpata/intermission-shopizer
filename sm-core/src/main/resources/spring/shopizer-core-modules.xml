@@ -93,6 +93,8 @@
 	<beans:bean id="encryption"
 		class="com.salesmanager.core.business.modules.utils.EncryptionImpl">
 		<beans:property name="secretKey" ref="secretKey" />
+		<!-- only needed to read values encrypted by former versions -->
+		<beans:property name="legacySecretKey" value="${SHOPIZER_ENCRYPTION_LEGACY_KEY:}" />
 	</beans:bean>
 
 	<!--Geo Location -->

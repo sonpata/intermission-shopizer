@@ -5,7 +5,11 @@ import java.util.Calendar;
 import java.util.Date;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.Function;
+
+import javax.annotation.PostConstruct;
+import javax.crypto.SecretKey;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.core.userdetails.UserDetails;
@@ -16,7 +20,8 @@ import com.salesmanager.shop.utils.DateUtil;
 
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;
-import io.jsonwebtoken.SignatureAlgorithm;
+import io.jsonwebtoken.io.Decoders;
+import io.jsonwebtoken.security.Keys;
 
 /**
  * Used for managing token based authentication for customer and user
@@ -53,6 +58,26 @@ public class JWTTokenUtil implements Serializable {
 	    @Value("${jwt.expiration}")
 	    private Long expiration;
 
+	    private transient SecretKey signingKey;
+
+	    /**
+	     * HS512 needs a key of at least 512 bits (RFC 7518, 3.2)
+	     */
+	    @PostConstruct
+	    void init() {
+	        byte[] key;
+	        try {
+	            key = Decoders.BASE64.decode(secret.trim());
+	        } catch (RuntimeException e) {
+	            // the cause is left out on purpose, it can quote parts of the secret
+	            throw new IllegalStateException("jwt.secret must be Base64 encoded (openssl rand -base64 64)");
+	        }
+	        if (key.length < 64) {
+	            throw new IllegalStateException("jwt.secret must be a Base64 encoded key of at least 512 bits (openssl rand -base64 64)");
+	        }
+	        signingKey = Keys.hmacShaKeyFor(key);
+	    }
+
 	    public String getUsernameFromToken(String token) {
 	        return getClaimFromToken(token, Claims::getSubject);
 	    }
@@ -65,7 +90,7 @@ public class JWTTokenUtil implements Serializable {
 	        return getClaimFromToken(token, Claims::getExpiration);
 	    }
 
-	    public String getAudienceFromToken(String token) {
+	    public Set<String> getAudienceFromToken(String token) {
 	        return getClaimFromToken(token, Claims::getAudience);
 	    }
 
@@ -76,9 +101,10 @@ public class JWTTokenUtil implements Serializable {
 
 	    private Claims getAllClaimsFromToken(String token) {
 	        return Jwts.parser()
-	                .setSigningKey(secret)
-	                .parseClaimsJws(token)
-	                .getBody();
+	                .verifyWith(signingKey)
+	                .build()
+	                .parseSignedClaims(token)
+	                .getPayload();
 	    }
 
 	    private Boolean isTokenExpired(String token) {
@@ -112,8 +138,8 @@ public class JWTTokenUtil implements Serializable {
 	    }
 
 	    private Boolean ignoreTokenExpiration(String token) {
-	        String audience = getAudienceFromToken(token);
-	        return (AUDIENCE_TABLET.equals(audience) || AUDIENCE_MOBILE.equals(audience));
+	        Set<String> audience = getAudienceFromToken(token);
+	        return audience != null && (audience.contains(AUDIENCE_TABLET) || audience.contains(AUDIENCE_MOBILE));
 	    }
 
 	    public String generateToken(UserDetails userDetails) {
@@ -124,30 +150,20 @@ public class JWTTokenUtil implements Serializable {
 	    private String doGenerateToken(Map<String, Object> claims, String subject, String audience) {
 	        final Date createdDate = DateUtil.getDate();
 	        final Date expirationDate = calculateExpirationDate(createdDate);
-
-	        System.out.println("doGenerateToken " + createdDate);
-
 	        return Jwts.builder()
-	                .setClaims(claims)
-	                .setSubject(subject)
-	                .setAudience(audience)
-	                .setIssuedAt(createdDate)
-	                .setExpiration(expirationDate)
-	                .signWith(SignatureAlgorithm.HS512, secret)
+	                .claims(claims)
+	                .subject(subject)
+	                .audience().single(audience)
+	                .issuedAt(createdDate)
+	                .expiration(expirationDate)
+	                .signWith(signingKey, Jwts.SIG.HS512)
 	                .compact();
 	    }
 	    
         public Boolean canTokenBeRefreshedWithGrace(String token, Date lastPasswordReset) {
           final Date created = getIssuedAtDateFromToken(token);
-          boolean t = isCreatedBeforeLastPasswordResetWithGrace(created, lastPasswordReset);
-          boolean u = isTokenExpiredWithGrace(token);
-          boolean v =  ignoreTokenExpiration(token);
-          System.out.println(t + " " +  u + " " + v);
-          System.out.println(!isCreatedBeforeLastPasswordResetWithGrace(created, lastPasswordReset)
-                  && (!isTokenExpiredWithGrace(token) || ignoreTokenExpiration(token)));
-          //return !isCreatedBeforeLastPasswordResetWithGrace(created, lastPasswordReset)
-          //        && (!isTokenExpired(token) || ignoreTokenExpiration(token));
-          return true;
+          return !isCreatedBeforeLastPasswordResetWithGrace(created, lastPasswordReset)
+                  && (!isTokenExpiredWithGrace(token) || ignoreTokenExpiration(token));
         }	    
 
 	    public Boolean canTokenBeRefreshed(String token, Date lastPasswordReset) {
@@ -161,12 +177,13 @@ public class JWTTokenUtil implements Serializable {
 	        final Date expirationDate = calculateExpirationDate(createdDate);
 
 	        final Claims claims = getAllClaimsFromToken(token);
-	        claims.setIssuedAt(createdDate);
-	        claims.setExpiration(expirationDate);
 
 	        return Jwts.builder()
-	                .setClaims(claims)
-	                .signWith(SignatureAlgorithm.HS512, secret)
+	                .claims(claims)
+	                .audience().single(generateAudience())
+	                .issuedAt(createdDate)
+	                .expiration(expirationDate)
+	                .signWith(signingKey, Jwts.SIG.HS512)
 	                .compact();
 	    }
 

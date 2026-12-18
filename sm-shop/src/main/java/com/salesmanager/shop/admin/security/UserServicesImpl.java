@@ -9,8 +9,11 @@ import com.salesmanager.core.model.user.Group;
 import com.salesmanager.core.model.user.GroupType;
 import com.salesmanager.core.model.user.Permission;
 import com.salesmanager.shop.constants.Constants;
+import com.salesmanager.shop.store.security.services.CredentialsService;
+import org.apache.commons.lang3.StringUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.dao.DataAccessException;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
@@ -39,7 +42,12 @@ public class UserServicesImpl implements WebUserServices{
 	
 	private static final Logger LOGGER = LoggerFactory.getLogger(UserServicesImpl.class);
 	
-	private static final String DEFAULT_INITIAL_PASSWORD = "password";
+	/** password of the administrator created in an empty database; generated when not set */
+	@Value("${SHOPIZER_ADMIN_PASSWORD:}")
+	private String initialAdminPassword;
+
+	@Inject
+	private CredentialsService credentialsService;
 
 	@Inject
 	private UserService userService;
@@ -117,11 +125,16 @@ public class UserServicesImpl implements WebUserServices{
 
 		  MerchantStore store = merchantStoreService.getByCode(MerchantStore.DEFAULT_STORE);
 
-		  String password = passwordEncoder.encode(DEFAULT_INITIAL_PASSWORD);
+		  String initialPassword = initialAdminPassword;
+		  if(StringUtils.isBlank(initialPassword)) {
+			  initialPassword = credentialsService.generatePassword(store, store.getDefaultLanguage());
+			  LOGGER.warn("SHOPIZER_ADMIN_PASSWORD is not set. Generated password for admin@shopizer.com: {} - change it after the first login", initialPassword);
+		  }
+		  String password = passwordEncoder.encode(initialPassword);
 		  
 		  List<Group> groups = groupService.listGroup(GroupType.ADMIN);
 		  
-		  //creation of the super admin admin:password)
+		  //creation of the super admin
 		  com.salesmanager.core.model.user.User user = new com.salesmanager.core.model.user.User("admin@shopizer.com",password,"admin@shopizer.com");
 		  user.setFirstName("Administrator");
 		  user.setLastName("User");
